@@ -1,0 +1,13 @@
+Audio recordings are bundled locally and converted to MP3 for browser compatibility.
+
+Cafe ambience: "Cafe ambiance" by Marble Toast, first 3 minutes.
+https://commons.wikimedia.org/wiki/File:Cafe_ambiance.ogg
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Music: "Mellow Cafe Vibe" by John Bartmann.
+https://commons.wikimedia.org/wiki/File:John_Bartmann_-_Mellow_Cafe_Vibe.ogg
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Dishes: "Kitchen Tidy-up" by starlite.
+https://commons.wikimedia.org/wiki/File:Kitchen_tidy_up.ogg
+Public domain (PDSounds).

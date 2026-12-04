@@ -23,6 +23,7 @@ function createSimulator({ mockAudio = true, mockStop = true } = {}) {
                     elements.set(id, {
                         checked: id === 'autoStopCheck',
                         classList: { add() {}, remove() {}, toggle() {} },
+                        setAttribute() {},
                         querySelector() { return { className: '' }; },
                         textContent: '',
                         innerHTML: '',
@@ -43,6 +44,7 @@ function createSimulator({ mockAudio = true, mockStop = true } = {}) {
     vm.runInContext(`${script[1]}
         showToast = message => { globalThis.lastToast = message; };
         ${mockAudio ? 'updatePumpAudio = () => {};' : ''}
+        ${mockAudio ? 'enablePumpAudio = () => {};' : ''}
         drawGrindParticles = () => {};
         drawPuckCrossSection = () => {};
         drawBrewStage = () => {};
@@ -333,8 +335,9 @@ test('pump sound uses a connected Web Audio oscillator and stops when muted', as
         createGain() { return new Node(); }
     };
 
-    await vm.runInContext('toggleAudio()', simulator);
-    vm.runInContext('startBrew(); updatePumpAudio(9, 1)', simulator);
+    vm.runInContext('startBrew()', simulator);
+    await vm.runInContext('Promise.resolve()', simulator);
+    vm.runInContext('updatePumpAudio(9, 1)', simulator);
     const [oscillator, filter, gain] = nodes;
     assert.ok(oscillator.started);
     assert.equal(oscillator.connectedTo, filter);
@@ -347,6 +350,7 @@ test('pump sound uses a connected Web Audio oscillator and stops when muted', as
 test('unsupported browser audio reports an error instead of appearing enabled', async () => {
     const simulator = createSimulator({ mockAudio: false });
     simulator.console = { error() {} };
+    await vm.runInContext('toggleAudio()', simulator);
     await vm.runInContext('toggleAudio()', simulator);
     assert.equal(vm.runInContext('state.soundEnabled', simulator), false);
     assert.match(simulator.lastToast, /Unable to enable audio/);

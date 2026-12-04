@@ -200,11 +200,15 @@
                 </div>
             </div>
 
-            <!-- Audio Toggle & Reset -->
+            <!-- Audio Toggles & Reset -->
             <div class="flex items-center gap-2 sm:gap-3">
-                <button id="soundToggleBtn" onclick="toggleAudio()" class="px-3 py-1.5 rounded-md bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-medium text-stone-300 flex items-center gap-1.5 transition">
-                    <span id="soundIcon">🔇</span>
-                    <span class="hidden sm:inline">Pump Audio</span>
+                <button id="cafeToggleBtn" type="button" onclick="toggleCafeAmbience()" aria-label="Café ambience" aria-pressed="true" title="Toggle café ambience" class="px-3 py-1.5 rounded-md bg-stone-900 hover:bg-stone-800 border border-amber-500 text-xs font-medium text-amber-300 flex items-center gap-1.5 transition">
+                    <span id="cafeIcon" aria-hidden="true">☕</span>
+                    <span id="cafeLabel" class="hidden sm:inline">Café: On</span>
+                </button>
+                <button id="soundToggleBtn" type="button" onclick="toggleAudio()" aria-label="Pump audio" aria-pressed="true" title="Toggle pump audio" class="px-3 py-1.5 rounded-md bg-stone-900 hover:bg-stone-800 border border-amber-500 text-xs font-medium text-amber-300 flex items-center gap-1.5 transition">
+                    <span id="soundIcon" aria-hidden="true">🔊</span>
+                    <span id="soundLabel" class="hidden sm:inline">Pump: On</span>
                 </button>
                 <button id="themeToggleBtn" onclick="toggleTheme()" class="px-3 py-1.5 rounded-md bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-medium text-stone-300 flex items-center gap-1.5 transition" title="Switch dark / light theme">
                     <span id="themeIcon">☀</span>
@@ -216,6 +220,10 @@
             </div>
         </div>
     </header>
+
+    <audio id="cafeChatter" src="assets/audio/cafe-ambiance.mp3" preload="none" loop onerror="cafeAudioError()"></audio>
+    <audio id="cafeMusic" src="assets/audio/mellow-cafe-vibe.mp3" preload="none" loop onerror="cafeAudioError()"></audio>
+    <audio id="cafeDishes" src="assets/audio/dishes.mp3" preload="none" loop onerror="cafeAudioError()"></audio>
 
     <!-- Main Workbench Grid -->
     <main id="workbench" class="max-w-[1800px] w-full mx-auto px-3 sm:px-4 py-3 grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch min-h-0">
@@ -642,7 +650,11 @@
             shotHistory: [],        // Array of completed shot records
 
             // Audio
-            soundEnabled: false,
+            soundEnabled: true,
+            pumpRequestId: 0,
+            cafeEnabled: true,
+            cafeNeedsGesture: true,
+            cafeRequestId: 0,
             audioContext: null,
             pumpSynth: null,
             pumpFilter: null,
@@ -1065,7 +1077,7 @@
             document.getElementById('eyDisplay').textContent = '--%';
             document.getElementById('tdsDisplay').textContent = '--%';
 
-            if (state.soundEnabled) startPumpAudio();
+            if (state.soundEnabled) enablePumpAudio();
 
             lastFrameTime = performance.now();
             brewInterval = setInterval(brewStep, 50); // 20Hz physics tick
@@ -1554,28 +1566,118 @@
         // ==========================================
         // 5. WEB AUDIO SYNTHESIZED VIBRATION PUMP
         // ==========================================
-        async function toggleAudio() {
-            if (!state.soundEnabled) {
-                try {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioContext) throw new Error('Web Audio is not supported');
-                    if (!state.audioContext) state.audioContext = new AudioContext();
-                    await state.audioContext.resume();
-                    if (state.audioContext.state !== 'running') {
-                        throw new Error(`Audio context is ${state.audioContext.state}`);
-                    }
-                    state.soundEnabled = true;
-                    document.getElementById('soundIcon').textContent = '🔊';
-                    if (state.isBrewing) startPumpAudio();
-                    if (state.soundEnabled) showToast('Rotary/Vibration pump sound enabled');
-                } catch (e) {
-                    console.error('Unable to enable pump audio:', e);
-                    showToast('Unable to enable audio; check browser audio permissions');
+        function syncAudioButton(id, enabled, waiting = false) {
+            const button = document.getElementById(id === 'cafe' ? 'cafeToggleBtn' : 'soundToggleBtn');
+            const name = id === 'cafe' ? 'Café' : 'Pump';
+            button.setAttribute('aria-pressed', String(enabled));
+            button.setAttribute('aria-label', `${name} audio${waiting ? ', waiting for interaction' : ''}`);
+            button.classList.toggle('border-amber-500', enabled);
+            button.classList.toggle('text-amber-300', enabled);
+            button.classList.toggle('border-stone-700', !enabled);
+            button.classList.toggle('text-stone-500', !enabled);
+            document.getElementById(id === 'cafe' ? 'cafeLabel' : 'soundLabel').textContent =
+                `${name}: ${waiting ? 'Tap to play' : enabled ? 'On' : 'Off'}`;
+        }
+
+        function stopCafeAmbience() {
+            state.cafeEnabled = false;
+            state.cafeNeedsGesture = false;
+            state.cafeRequestId++;
+            ['cafeChatter', 'cafeMusic', 'cafeDishes'].forEach(id => document.getElementById(id).pause());
+            syncAudioButton('cafe', false);
+        }
+
+        function cafeAudioError(error) {
+            if (!state.cafeEnabled) return;
+            stopCafeAmbience();
+            console.error('Unable to play café ambience:', error);
+            showToast('Unable to play café ambience; check browser audio permissions');
+        }
+
+        function updateCafeMix() {
+            const level = state.pumpSynth ? 0.5 : 1;
+            [['cafeChatter', 0.3], ['cafeMusic', 0.2], ['cafeDishes', 0.06]]
+                .forEach(([id, volume]) => { document.getElementById(id).volume = volume * level; });
+        }
+
+        async function startCafeAmbience() {
+            const requestId = ++state.cafeRequestId;
+            try {
+                updateCafeMix();
+                await Promise.all(['cafeChatter', 'cafeMusic', 'cafeDishes']
+                    .map(id => document.getElementById(id).play()));
+                if (requestId === state.cafeRequestId) {
+                    state.cafeNeedsGesture = false;
+                    syncAudioButton('cafe', true);
                 }
+            } catch (error) {
+                if (requestId !== state.cafeRequestId) return;
+                if (error.name === 'NotAllowedError') {
+                    ['cafeChatter', 'cafeMusic', 'cafeDishes'].forEach(id => document.getElementById(id).pause());
+                    state.cafeNeedsGesture = true;
+                    syncAudioButton('cafe', true, true);
+                } else {
+                    cafeAudioError(error);
+                }
+            }
+        }
+
+        function toggleCafeAmbience() {
+            if (state.cafeEnabled && state.cafeNeedsGesture) {
+                state.cafeNeedsGesture = false;
+                return startCafeAmbience();
+            } else if (state.cafeEnabled) {
+                stopCafeAmbience();
             } else {
+                state.cafeEnabled = true;
+                syncAudioButton('cafe', true);
+                return startCafeAmbience();
+            }
+        }
+
+        function resumeCafeOnInteraction(event) {
+            if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+            if (state.cafeEnabled && state.cafeNeedsGesture && !event.target.closest('#cafeToggleBtn')) {
+                state.cafeNeedsGesture = false;
+                startCafeAmbience();
+            }
+        }
+
+        async function enablePumpAudio() {
+            const requestId = ++state.pumpRequestId;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) throw new Error('Web Audio is not supported');
+                if (!state.audioContext) state.audioContext = new AudioContext();
+                await state.audioContext.resume();
+                if (requestId !== state.pumpRequestId || !state.soundEnabled) return;
+                if (state.audioContext.state !== 'running') {
+                    throw new Error(`Audio context is ${state.audioContext.state}`);
+                }
+                if (state.isBrewing) startPumpAudio();
+            } catch (e) {
+                if (requestId !== state.pumpRequestId) return;
                 state.soundEnabled = false;
+                syncAudioButton('pump', false);
+                document.getElementById('soundIcon').textContent = '🔇';
+                console.error('Unable to enable pump audio:', e);
+                showToast('Unable to enable audio; check browser audio permissions');
+            }
+        }
+
+        async function toggleAudio() {
+            if (state.soundEnabled) {
+                state.soundEnabled = false;
+                state.pumpRequestId++;
+                syncAudioButton('pump', false);
                 document.getElementById('soundIcon').textContent = '🔇';
                 stopPumpAudio();
+            } else {
+                state.soundEnabled = true;
+                syncAudioButton('pump', true);
+                document.getElementById('soundIcon').textContent = '🔊';
+                await enablePumpAudio();
+                if (state.soundEnabled) showToast('Rotary/Vibration pump sound enabled');
             }
         }
 
@@ -1598,8 +1700,10 @@
                 state.pumpSynth = oscillator;
                 state.pumpFilter = filter;
                 state.pumpGain = gain;
+                updateCafeMix();
             } catch (e) {
                 state.soundEnabled = false;
+                syncAudioButton('pump', false);
                 document.getElementById('soundIcon').textContent = '🔇';
                 console.error('Unable to start pump audio:', e);
                 showToast('Unable to start pump audio');
@@ -1629,6 +1733,7 @@
                 state.pumpGain.disconnect();
                 state.pumpGain = null;
             }
+            updateCafeMix();
         }
 
         // ==========================================
@@ -2237,6 +2342,9 @@
             updateMachine();
             drawBrewStage();
             drawTelemetryGraph();
+            document.addEventListener('pointerdown', resumeCafeOnInteraction);
+            document.addEventListener('keydown', resumeCafeOnInteraction);
+            startCafeAmbience();
         };
     </script>
 </body>
