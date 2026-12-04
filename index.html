@@ -584,6 +584,33 @@
                     </button>
                 </div>
 
+                <div class="mb-3 rounded-md border border-stone-800 bg-stone-950/80 p-2.5">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div>
+                            <div class="font-display text-[12px] font-semibold text-stone-100">Shot Comparison</div>
+                            <div class="text-[10px] text-stone-400">Compare two pulls to see how small dial-ins changed the result.</div>
+                        </div>
+                        <button type="button" onclick="swapCompareShots()" class="text-[10px] text-stone-300 hover:text-amber-300 border border-stone-700 bg-stone-900 rounded-md px-2 py-1 transition">
+                            Swap
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <label class="block text-[10px] uppercase tracking-[0.18em] text-stone-500">
+                            Shot A
+                            <select id="compareShotASelect" onchange="renderShotComparison()" class="mt-1 w-full bg-stone-900 border border-stone-700 rounded-md px-2 py-1.5 text-[11px] text-stone-100 focus:outline-none focus:border-amber-500">
+                            </select>
+                        </label>
+                        <label class="block text-[10px] uppercase tracking-[0.18em] text-stone-500">
+                            Shot B
+                            <select id="compareShotBSelect" onchange="renderShotComparison()" class="mt-1 w-full bg-stone-900 border border-stone-700 rounded-md px-2 py-1.5 text-[11px] text-stone-100 focus:outline-none focus:border-amber-500">
+                            </select>
+                        </label>
+                    </div>
+                    <div id="shotComparisonPanel" class="rounded-md border border-stone-800 bg-stone-900/60 p-2.5 text-[11px] text-stone-300">
+                        Pull at least two shots to compare dial-in changes.
+                    </div>
+                </div>
+
                 <div class="oled-screen rounded-md overflow-hidden flex-1 min-h-0 flex flex-col">
                     <div id="shotHistoryBody" class="divide-y divide-stone-800/60 text-xs flex-1 min-h-0 overflow-y-auto">
                         <div id="emptyHistoryRow" class="py-6 px-4 text-center text-stone-500 text-xs">
@@ -1422,6 +1449,141 @@
             renderShotHistory();
         }
 
+        function formatDelta(value, suffix = '', digits = 1) {
+            const rounded = Number(value || 0);
+            const prefix = rounded > 0 ? '+' : '';
+            return `${prefix}${rounded.toFixed(digits)}${suffix}`;
+        }
+
+        function buildShotComparisonSummary(a, b) {
+            if (!a || !b) return 'Pull at least two shots to compare dial-in changes.';
+
+            const diffs = {
+                grind: b.grindMicrons - a.grindMicrons,
+                temp: b.tempC - a.tempC,
+                dose: b.doseGrams - a.doseGrams,
+                yield: b.yieldGrams - a.yieldGrams,
+                ey: b.ey - a.ey,
+                tds: b.tds - a.tds,
+                time: b.totalTime - a.totalTime,
+                risk: b.channelRiskPct - a.channelRiskPct
+            };
+
+            const changes = [];
+            if (Math.abs(diffs.grind) >= 5) changes.push(`Grind ${formatDelta(diffs.grind, 'µm')} (${a.grindMicrons}µm → ${b.grindMicrons}µm)`);
+            if (Math.abs(diffs.temp) >= 0.5) changes.push(`Temp ${formatDelta(diffs.temp, '°C')} (${a.tempC.toFixed(1)}°C → ${b.tempC.toFixed(1)}°C)`);
+            if (Math.abs(diffs.dose) >= 0.5) changes.push(`Dose ${formatDelta(diffs.dose, 'g')} (${a.doseGrams.toFixed(1)}g → ${b.doseGrams.toFixed(1)}g)`);
+            if (Math.abs(diffs.yield) >= 1) changes.push(`Yield ${formatDelta(diffs.yield, 'g')} (${a.yieldGrams.toFixed(1)}g → ${b.yieldGrams.toFixed(1)}g)`);
+            if (Math.abs(diffs.ey) >= 1) changes.push(`EY ${formatDelta(diffs.ey, '%')} (${a.ey.toFixed(1)}% → ${b.ey.toFixed(1)}%)`);
+            if (Math.abs(diffs.tds) >= 0.6) changes.push(`TDS ${formatDelta(diffs.tds, '%')} (${a.tds.toFixed(1)}% → ${b.tds.toFixed(1)}%)`);
+            if (Math.abs(diffs.time) >= 2) changes.push(`Time ${formatDelta(diffs.time, 's')} (${a.totalTime.toFixed(1)}s → ${b.totalTime.toFixed(1)}s)`);
+            if (Math.abs(diffs.risk) >= 5) changes.push(`Risk ${formatDelta(diffs.risk, '%')} (${a.channelRiskPct}% → ${b.channelRiskPct}%)`);
+
+            const verdict = b.ey > a.ey
+                ? 'This pull landed sweeter and more extracted.'
+                : b.ey < a.ey
+                    ? 'This pull pulled back on extraction, likely reducing sweetness.'
+                    : 'This pull stayed close to the same extraction range.';
+
+            return [
+                changes.length ? changes.slice(0, 4).join(' • ') : 'No major dial-in changes detected.',
+                verdict
+            ].join(' ');
+        }
+
+        function renderShotComparison() {
+            const panel = document.getElementById('shotComparisonPanel');
+            const selectA = document.getElementById('compareShotASelect');
+            const selectB = document.getElementById('compareShotBSelect');
+            const shots = state.shotHistory;
+
+            if (!shots.length) {
+                panel.textContent = 'Pull at least two shots to compare dial-in changes.';
+                return;
+            }
+
+            if (!selectA.value || !selectB.value) {
+                const fallbackA = shots[0] ? shots[0].id : '0';
+                const fallbackB = shots[1] ? shots[1].id : '0';
+                selectA.value = selectA.value || fallbackA;
+                selectB.value = selectB.value || fallbackB;
+            }
+
+            const a = shots.find(s => String(s.id) === String(selectA.value));
+            const b = shots.find(s => String(s.id) === String(selectB.value));
+            if (!a || !b) {
+                panel.textContent = 'Choose two valid shots to compare.';
+                return;
+            }
+
+            const delta = {
+                grind: b.grindMicrons - a.grindMicrons,
+                temp: b.tempC - a.tempC,
+                dose: b.doseGrams - a.doseGrams,
+                ey: b.ey - a.ey,
+                tds: b.tds - a.tds,
+                time: b.totalTime - a.totalTime,
+                yield: b.yieldGrams - a.yieldGrams
+            };
+
+            panel.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="font-semibold text-stone-100">#${a.id} vs #${b.id}</div>
+                    <div class="text-[10px] uppercase tracking-[0.18em] text-amber-400">${a.shortVerdict} → ${b.shortVerdict}</div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[10px] text-stone-300">
+                    <div class="rounded-md border border-stone-700 bg-stone-950/60 p-2">
+                        <div class="text-stone-400 uppercase tracking-[0.18em] mb-1">Shot A</div>
+                        <div><span class="text-stone-100 font-semibold">${a.grindMicrons}µm</span> grind • ${a.tempC.toFixed(1)}°C</div>
+                        <div>${a.doseGrams.toFixed(1)}g dose • ${a.yieldGrams.toFixed(1)}g yield</div>
+                        <div>${a.ey.toFixed(1)}% EY • ${a.tds.toFixed(1)}% TDS</div>
+                    </div>
+                    <div class="rounded-md border border-stone-700 bg-stone-950/60 p-2">
+                        <div class="text-stone-400 uppercase tracking-[0.18em] mb-1">Shot B</div>
+                        <div><span class="text-stone-100 font-semibold">${b.grindMicrons}µm</span> grind • ${b.tempC.toFixed(1)}°C</div>
+                        <div>${b.doseGrams.toFixed(1)}g dose • ${b.yieldGrams.toFixed(1)}g yield</div>
+                        <div>${b.ey.toFixed(1)}% EY • ${b.tds.toFixed(1)}% TDS</div>
+                    </div>
+                </div>
+                <div class="mt-3 space-y-1.5 text-[10px]">
+                    <div class="flex items-center justify-between gap-2"><span>Grind</span><span class="${delta.grind < 0 ? 'text-emerald-400' : delta.grind > 0 ? 'text-amber-300' : 'text-stone-300'}">${formatDelta(delta.grind, 'µm')}</span></div>
+                    <div class="flex items-center justify-between gap-2"><span>Temp</span><span class="${delta.temp < 0 ? 'text-emerald-400' : delta.temp > 0 ? 'text-amber-300' : 'text-stone-300'}">${formatDelta(delta.temp, '°C')}</span></div>
+                    <div class="flex items-center justify-between gap-2"><span>Dose</span><span class="${delta.dose < 0 ? 'text-emerald-400' : delta.dose > 0 ? 'text-amber-300' : 'text-stone-300'}">${formatDelta(delta.dose, 'g')}</span></div>
+                    <div class="flex items-center justify-between gap-2"><span>Yield</span><span class="${delta.yield < 0 ? 'text-emerald-400' : delta.yield > 0 ? 'text-amber-300' : 'text-stone-300'}">${formatDelta(delta.yield, 'g')}</span></div>
+                    <div class="flex items-center justify-between gap-2"><span>EY</span><span class="${delta.ey < 0 ? 'text-emerald-400' : delta.ey > 0 ? 'text-amber-300' : 'text-stone-300'}">${formatDelta(delta.ey, '%')}</span></div>
+                    <div class="flex items-center justify-between gap-2"><span>TDS</span><span class="${delta.tds < 0 ? 'text-emerald-400' : delta.tds > 0 ? 'text-amber-300' : 'text-stone-300'}">${formatDelta(delta.tds, '%')}</span></div>
+                    <div class="flex items-center justify-between gap-2"><span>Time</span><span class="${delta.time < 0 ? 'text-emerald-400' : delta.time > 0 ? 'text-amber-300' : 'text-stone-300'}">${formatDelta(delta.time, 's')}</span></div>
+                </div>
+                <div class="mt-3 rounded-md border border-stone-700 bg-stone-950/60 p-2 text-[10px] text-stone-300">
+                    ${buildShotComparisonSummary(a, b)}
+                </div>
+            `;
+        }
+
+        function populateShotComparisonSelects() {
+            const selectA = document.getElementById('compareShotASelect');
+            const selectB = document.getElementById('compareShotBSelect');
+            const shots = state.shotHistory;
+
+            const options = shots.map(s => `<option value="${s.id}">#${s.id} • ${s.shortVerdict} • ${s.ey.toFixed(1)}% EY</option>`).join('');
+            selectA.innerHTML = options;
+            selectB.innerHTML = options;
+
+            if (shots.length >= 2) {
+                selectA.value = String(shots[0].id);
+                selectB.value = String(shots[1].id);
+            }
+        }
+
+        function swapCompareShots() {
+            const selectA = document.getElementById('compareShotASelect');
+            const selectB = document.getElementById('compareShotBSelect');
+            const aValue = selectA.value;
+            selectA.value = selectB.value;
+            selectB.value = aValue;
+            renderShotComparison();
+        }
+
         function renderShotHistory() {
             const tbody = document.getElementById('shotHistoryBody');
             const countBadge = document.getElementById('historyCountBadge');
@@ -1436,6 +1598,8 @@
                     <div id="emptyHistoryRow" class="py-6 px-4 text-center text-stone-500 text-xs">
                         No shots pulled yet. Engage the brew paddle to log your first extraction!
                     </div>`;
+                populateShotComparisonSelects();
+                renderShotComparison();
                 return;
             }
 
@@ -1491,6 +1655,8 @@
                     </div>
                 `;
             }).join('');
+            populateShotComparisonSelects();
+            renderShotComparison();
         }
 
         function loadShotPreset(index) {
