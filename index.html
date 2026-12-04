@@ -633,6 +633,7 @@
             manualHighPressureStarted: false,
             flowRateGs: 0,
             yieldGrams: 0,
+            cupCapacityGrams: 42,
             puckSaturation: 0,      // 0 to 1
             puckWaterGrams: 0,
             puckWaterCapacityGrams: 0,
@@ -910,6 +911,7 @@
             const bean = beanProperties[state.bean];
             const availableSolids = state.doseGrams * bean.extractableFraction;
             state.yieldGrams = 0;
+            state.cupCapacityGrams = Math.max(37, state.targetYield) + 5;
             state.flowRateGs = 0;
             state.puckSaturation = 0;
             state.puckWaterGrams = 0;
@@ -1936,8 +1938,9 @@
             const cupW = 84;
             const cupH = cupBottom - cupTop;
             const inset = 7;
-            const fillRatio = Math.min(1, state.yieldGrams / Math.max(37, state.targetYield));
-            const liquidTop = cupBottom - 3 - fillRatio * (cupH - 10);
+            const fillRatio = Math.min(1, state.yieldGrams / state.cupCapacityGrams);
+            const overflow = Math.max(0, state.yieldGrams - state.cupCapacityGrams);
+            const liquidTop = cupBottom - 3 - fillRatio * (cupH - 6);
             const wallAt = (y) => {
                 const k = (y - cupTop) / cupH;
                 return cupW / 2 - inset * k;
@@ -2091,6 +2094,19 @@
                 }
             }
 
+            // Drip tray shadow and spilled coffee stay visible after the shot stops.
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cupBottom + 3, cupW / 2 - 6, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (overflow > 0) {
+                const spillSize = Math.min(1, overflow / 15);
+                ctx.fillStyle = 'rgba(106, 49, 18, 0.9)';
+                ctx.beginPath();
+                ctx.ellipse(cx, cupBottom + 4, cupW / 2 + 5 + spillSize * 28, 2 + spillSize * 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
             // 4. Cup contents: dark espresso body, gradient crema with bubbles
             ctx.save();
             ctx.beginPath();
@@ -2172,11 +2188,24 @@
                 ctx.fillRect(cx + wallAt(y) - 8, y, 6, 1);
             });
 
-            // Drip tray shadow under the cup
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-            ctx.beginPath();
-            ctx.ellipse(cx, cupBottom + 3, cupW / 2 - 6, 3, 0, 0, Math.PI * 2);
-            ctx.fill();
+            if (overflow > 0 && state.isBrewing && flow > 0.12) {
+                ctx.strokeStyle = '#a8590f';
+                ctx.lineCap = 'round';
+                for (const side of [-1, 1]) {
+                    const edgeX = cx + side * cupW / 2;
+                    const progress = (tNow * 1.4 + (side + 1) * 0.23) % 1;
+                    ctx.lineWidth = 2.5 + Math.min(2, overflow / 8);
+                    ctx.beginPath();
+                    ctx.moveTo(edgeX - side * 2, cupTop + 1);
+                    ctx.quadraticCurveTo(edgeX + side * 4, cupTop + 8, edgeX - side * inset, cupBottom);
+                    ctx.stroke();
+                    ctx.fillStyle = '#c47a1e';
+                    ctx.beginPath();
+                    ctx.ellipse(edgeX - side * inset * progress + side * 2,
+                        cupTop + progress * cupH, 1.5, 2.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
         }
 
         function drawTelemetryGraph() {
