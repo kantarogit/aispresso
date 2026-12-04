@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AISPRESSO LAB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script id="theme-init">
+        (function () {
+            var t = 'dark';
+            try { t = localStorage.getItem('aispresso-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) {}
+            document.documentElement.classList.toggle('light', t === 'light');
+        })();
+        function syncThemeButton() {
+            var light = document.documentElement.classList.contains('light');
+            var i = document.getElementById('themeIcon'), l = document.getElementById('themeLabel');
+            if (i) i.textContent = light ? '☾' : '☀';
+            if (l) l.textContent = light ? 'Dark' : 'Light';
+        }
+        function toggleTheme() {
+            var light = !document.documentElement.classList.contains('light');
+            document.documentElement.classList.toggle('light', light);
+            try { localStorage.setItem('aispresso-theme', light ? 'light' : 'dark'); } catch (e) {}
+            syncThemeButton();
+            if (typeof drawBrewStage === 'function') { drawBrewStage(); drawTelemetryGraph(); }
+        }
+        document.addEventListener('DOMContentLoaded', syncThemeButton);
+    </script>
+    <script id="tailwind-config">
+        (function () {
+            var scale = function (n, shades) {
+                var o = {};
+                shades.forEach(function (k) { o[k] = 'rgb(var(--' + n + '-' + k + ') / <alpha-value>)'; });
+                return o;
+            };
+            tailwind.config = {
+                theme: { extend: {
+                    fontFamily: { display: ['Manrope', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        stone: scale('st', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
+                        amber: scale('amber', [300, 400, 500, 600, 900, 950]),
+                        emerald: scale('emerald', [300, 400, 500, 600, 950]),
+                        sky: scale('sky', [300, 400, 500, 950]),
+                        rose: scale('rose', [400, 500, 600, 950]),
+                        orange: scale('orange', [300, 500, 950]),
+                        purple: scale('purple', [300, 500, 950]),
+                        teal: scale('teal', [300, 500, 950]),
+                        yellow: scale('yellow', [300, 500, 950])
+                    }
+                } }
+            };
+        })();
+    </script>
+    <style>
+        :root, .screen-dark { --st-50:250 248 243; --st-100:240 237 229; --st-200:222 218 208; --st-300:196 191 180; --st-400:160 155 144; --st-500:123 118 108; --st-600:88 84 77; --st-700:58 55 50; --st-800:40 38 35; --st-900:27 26 24; --st-950:17 17 16; --amber-300:252 211 77; --amber-400:251 191 36; --amber-500:245 158 11; --amber-600:217 119 6; --amber-900:120 53 15; --amber-950:58 30 10; --emerald-300:110 231 183; --emerald-400:52 211 153; --emerald-500:16 185 129; --emerald-600:5 150 105; --emerald-950:6 40 30; --sky-300:125 211 252; --sky-400:56 189 248; --sky-500:14 165 233; --sky-950:8 38 56; --rose-400:251 113 133; --rose-500:244 63 94; --rose-600:225 29 72; --rose-950:50 10 18; --orange-300:253 186 116; --orange-500:249 115 22; --orange-950:50 22 6; --purple-300:216 180 254; --purple-500:168 85 247; --purple-950:36 16 56; --teal-300:94 234 212; --teal-500:20 184 166; --teal-950:8 40 38; --yellow-300:253 224 71; --yellow-500:234 179 8; --yellow-950:46 36 4; --page: 15 15 14; --accent-ink: 17 17 16; }
+        html.light { --st-50:20 18 15; --st-100:34 31 27; --st-200:56 52 46; --st-300:80 75 67; --st-400:104 98 88; --st-500:128 121 109; --st-600:170 162 148; --st-700:214 207 193; --st-800:229 223 210; --st-900:253 251 246; --st-950:246 242 233; --amber-300:133 77 14; --amber-400:161 88 6; --amber-500:230 132 14; --amber-600:196 108 10; --amber-900:252 228 188; --amber-950:255 243 222; --emerald-300:21 94 60; --emerald-400:22 125 78; --emerald-500:34 160 100; --emerald-600:22 130 80; --emerald-950:225 245 232; --sky-300:12 90 120; --sky-400:14 116 150; --sky-500:30 140 190; --sky-950:224 242 250; --rose-400:190 40 60; --rose-500:225 50 75; --rose-600:200 30 60; --rose-950:254 232 236; --orange-300:154 62 8; --orange-500:234 100 20; --orange-950:255 237 222; --purple-300:110 50 170; --purple-500:147 70 220; --purple-950:243 232 254; --teal-300:15 105 98; --teal-500:20 150 140; --teal-950:222 245 242; --yellow-300:133 100 5; --yellow-500:200 150 10; --yellow-950:252 244 205; --page: 236 230 218; --accent-ink: 255 255 255; }
+        html { color-scheme: dark; }
+        html.light { color-scheme: light; }
+        body {
+            font-family: 'Manrope', system-ui, sans-serif;
+            background-color: rgb(var(--page));
+            color: rgb(var(--st-100));
+            overflow-x: hidden;
+        }
+        .mono {
+            font-family: 'Manrope', system-ui, sans-serif;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0;
+        }
+        .font-display { letter-spacing: -0.01em; }
+        .steel-panel {
+            background: rgb(var(--st-900));
+            border: 1px solid rgb(var(--st-800));
+        }
+        .oled-screen {
+            background: rgb(var(--st-950));
+            border: 1px solid rgb(var(--st-800));
+        }
+        .screen-dark { background: rgb(var(--st-950)); }
+        @media (max-height: 899px) {
+            #machinePanel .hint { display: none; }
+        }
+        /* Fit everything in one screen on desktop-sized windows */
+        @media (min-width: 1280px) and (min-height: 720px) {
+            body { height: 100vh; overflow: hidden; }
+            #workbench { height: calc(100vh - 57px); }
+            #workbench > section { overflow-y: auto; scrollbar-width: thin; }
+        }
+        /* Custom tactile range sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: rgb(var(--st-800));
+            border: 1px solid rgb(var(--st-700));
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgb(var(--amber-500));
+            border: 2px solid rgb(var(--st-900));
+            margin-top: -7px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        [data-shot-setting]:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .manual-lever-well {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 150px;
+            border-radius: 12px;
+            border: 1px solid rgb(var(--st-700));
+            background: rgb(var(--st-950));
+        }
+        #manualPressureSlider {
+            writing-mode: vertical-lr;
+            direction: rtl;
+            width: 44px;
+            height: 138px;
+            margin: 0;
+            touch-action: none;
+        }
+        #manualPressureSlider::-webkit-slider-runnable-track {
+            width: 8px;
+            height: 100%;
+            background: rgb(var(--st-800));
+            border: 1px solid rgb(var(--st-600));
+        }
+        #manualPressureSlider::-webkit-slider-thumb {
+            width: 34px;
+            height: 18px;
+            margin: 0 0 0 -13px;
+            border: 1px solid #fcd34d;
+            border-radius: 7px;
+            background: linear-gradient(180deg, #fbbf24, #b45309);
+        }
+        #manualPressureSlider::-moz-range-track {
+            width: 8px;
+            background: rgb(var(--st-800));
+            border: 1px solid rgb(var(--st-600));
+            border-radius: 999px;
+        }
+        #manualPressureSlider::-moz-range-thumb {
+            width: 34px;
+            height: 18px;
+            border: 1px solid #fcd34d;
+            border-radius: 7px;
+            background: linear-gradient(180deg, #fbbf24, #b45309);
+        }
+        /* Tactile toggle paddle switch */
+        .brew-paddle {
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .brew-paddle.active {
+            transform: translateY(4px) scale(0.98);
+            box-shadow: 0 0 0 2px rgb(var(--amber-500) / 0.5);
+        }
+        /* Subtle pulsing LED */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .led-pulse {
+            animation: pulseGlow 1.6s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-500/30">
+
+    <!-- Top Machine Header Bar -->
+    <header class="border-b border-stone-800 bg-stone-950 z-30">
+        <div class="max-w-[1800px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-stone-950" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M18.5 3H6c-1.1 0-2 .9-2 2v5.71c0 3.83 2.95 7.18 6.78 7.29 3.96.12 7.22-3.06 7.22-7v-1h.5c1.93 0 3.5-1.57 3.5-3.5S20.43 3 18.5 3zM16 5v3H6V5h10zm2.5 3H18V5h.5c.83 0 1.5.67 1.5 1.5S19.33 8 18.5 8zM4 19h16v2H4v-2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-display text-xl font-extrabold tracking-tight text-stone-100 flex items-center gap-2 leading-tight">
+                        AISPRESSO LAB
+                    </h1>
+                    <p class="text-[11px] text-stone-400 italic hidden sm:block">Dial it in. Pull it. Pretend you meant to do that.</p>
+                </div>
+            </div>
+
+            <!-- Audio Toggle & Reset -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="soundToggleBtn" onclick="toggleAudio()" class="px-3 py-1.5 rounded-md bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-medium text-stone-300 flex items-center gap-1.5 transition">
+                    <span id="soundIcon">🔇</span>
+                    <span class="hidden sm:inline">Pump Audio</span>
+                </button>
+                <button id="themeToggleBtn" onclick="toggleTheme()" class="px-3 py-1.5 rounded-md bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-medium text-stone-300 flex items-center gap-1.5 transition" title="Switch dark / light theme">
+                    <span id="themeIcon">☀</span>
+                    <span id="themeLabel" class="hidden sm:inline">Light</span>
+                </button>
+                <button onclick="resetAllDefaults()" class="px-3 py-1.5 rounded-md bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-medium text-stone-300 transition" title="Reset to Baseline Dial-in">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workbench Grid -->
+    <main id="workbench" class="max-w-[1800px] w-full mx-auto px-3 sm:px-4 py-3 grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch min-h-0">
+
+        <!-- COLUMN 1: ALL VARIABLES (beans, grinder, puck prep, machine calibration) -->
+        <section class="xl:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3 min-h-0">
+
+            <div class="flex flex-col gap-3 min-h-0">
+            <!-- 1. Bean Hopper & Roast Chemistry -->
+            <div class="steel-panel rounded-lg p-3 flex-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-display text-[15px] font-semibold text-stone-100 flex items-baseline gap-2">
+                        <span class="mono text-[10px] font-normal text-amber-500">01</span> Bean Hopper & Roast
+                    </span>
+                    <span id="beanFreshnessTag" class="text-[11px] mono px-2 py-0.5 rounded bg-stone-800 text-stone-300">Peak Degassed</span>
+                </div>
+
+                <!-- Roast Cards -->
+                <div class="grid grid-cols-3 gap-2 mb-2">
+                    <button type="button" data-shot-setting onclick="selectBean('light')" id="bean-light" class="bean-btn p-2.5 rounded-md border border-stone-700 bg-stone-900/80 hover:border-amber-500/60 text-left transition">
+                        <div class="w-4 h-4 rounded-full bg-[#c98a46] mb-1.5 shadow-inner"></div>
+                        <div class="text-xs font-semibold text-stone-100">Light</div>
+                        <div class="text-[10px] text-stone-400 leading-tight">Ethiopia Washed</div>
+                    </button>
+                    <button type="button" data-shot-setting onclick="selectBean('medium')" id="bean-medium" class="bean-btn p-2.5 rounded-md border-2 border-amber-500 bg-amber-500/10 text-left transition">
+                        <div class="w-4 h-4 rounded-full bg-[#4a2a14] mb-1.5 shadow-inner"></div>
+                        <div class="text-xs font-semibold text-amber-300">Medium</div>
+                        <div class="text-[10px] text-stone-300 leading-tight">Colombia Huila</div>
+                    </button>
+                    <button type="button" data-shot-setting onclick="selectBean('dark')" id="bean-dark" class="bean-btn p-2.5 rounded-md border border-stone-700 bg-stone-900/80 hover:border-amber-500/60 text-left transition">
+                        <div class="w-4 h-4 rounded-full bg-stone-950 border border-stone-700 mb-1.5"></div>
+                        <div class="text-xs font-semibold text-stone-100">Dark</div>
+                        <div class="text-[10px] text-stone-400 leading-tight">Italian Napoli</div>
+                    </button>
+                </div>
+
+                <!-- Roast Age / CO2 Degassing Slider -->
+                <div class="bg-stone-950/60 rounded-md p-2.5 border border-stone-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="text-stone-400">Bean Rest (CO₂ Gas)</span>
+                        <span id="restDaysDisplay" class="mono font-semibold text-amber-400">12 days</span>
+                    </div>
+                    <input type="range" data-shot-setting id="restSlider" min="2" max="45" value="12" class="w-full" oninput="updatePrep()">
+                    <div class="flex justify-between text-[10px] text-stone-500 mt-1">
+                        <span>2d (Gassy/Crema++)</span>
+                        <span>14d (Sweet Spot)</span>
+                        <span>45d (Flat)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Stepless Precision Grinder & Dose -->
+            <div class="steel-panel rounded-lg p-3 flex-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-display text-[15px] font-semibold text-stone-100 flex items-baseline gap-2">
+                        <span class="mono text-[10px] font-normal text-amber-500">02</span> Burr Grinder & Dose
+                    </span>
+                    <span id="grindStepLabel" class="text-[11px] mono text-stone-400">Fine #3.7</span>
+                </div>
+
+                <!-- Grinder Dial + Live Particle Canvas -->
+                <div class="grid grid-cols-12 gap-3 items-center mb-2">
+                    <div class="col-span-8 bg-stone-950/60 rounded-md p-2.5 border border-stone-800/80">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-stone-400">Burr Gap</span>
+                            <span id="micronDisplay" class="mono font-semibold text-amber-400">260 µm</span>
+                        </div>
+                        <input type="range" data-shot-setting id="grindSlider" min="150" max="450" step="5" value="260" class="w-full" oninput="updatePrep()">
+                        <div class="flex justify-between text-[10px] text-stone-500 mt-1">
+                            <span>150µm (Choke)</span>
+                            <span>260µm</span>
+                            <span>450µm (Gush)</span>
+                        </div>
+                    </div>
+                    <!-- Microscopic Particle Preview -->
+                    <div class="col-span-4 flex flex-col items-center">
+                        <canvas id="grindCanvas" class="bg-stone-950 w-full h-16 rounded-md border border-stone-800"></canvas>
+                        <span class="text-[10px] text-stone-500 mt-1">Particle Size</span>
+                    </div>
+                </div>
+
+                <!-- Precision Scale Dose -->
+                <div class="bg-stone-950/60 rounded-md p-2.5 border border-stone-800/80 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs text-stone-400">Basket Dose (18g VST)</div>
+                        <div class="text-[11px] text-stone-500">Headspace & bed depth</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-shot-setting onclick="adjustDose(-0.5)" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-base flex items-center justify-center transition">-</button>
+                        <div class="oled-screen px-3 py-1.5 rounded-lg text-center min-w-[74px]">
+                            <span id="doseDisplay" class="mono text-sm font-bold text-emerald-400">18.5g</span>
+                        </div>
+                        <button type="button" data-shot-setting onclick="adjustDose(0.5)" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-base flex items-center justify-center transition">+</button>
+                    </div>
+                </div>
+            </div>
+
+            </div>
+
+            <div class="flex flex-col gap-3 min-h-0">
+            <!-- 3. Puck Prep & Calibrated Tamper -->
+            <div class="steel-panel rounded-lg p-3 flex-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-display text-[15px] font-semibold text-stone-100 flex items-baseline gap-2">
+                        <span class="mono text-[10px] font-normal text-amber-500">03</span> Puck Prep & Tamping
+                    </span>
+                    <span id="channelRiskBadge" title="Estimated chance of channeling over 22 seconds under pressure; actual chance varies with shot duration." class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        Channel Risk: Low
+                    </span>
+                </div>
+
+                <!-- Puck Prep Tools Toggle Pills -->
+                <div class="grid grid-cols-3 gap-2 mb-2">
+                    <button type="button" data-shot-setting onclick="togglePrepTool('wdt')" id="tool-wdt" class="p-2 rounded-md border border-amber-500/60 bg-amber-500/15 text-center transition">
+                        <div class="text-xs font-semibold text-amber-300">WDT Tool</div>
+                        <div class="text-[10px] text-stone-300" id="wdt-status">DONE</div>
+                    </button>
+                    <button type="button" data-shot-setting onclick="togglePrepTool('rdt')" id="tool-rdt" class="p-2 rounded-md border border-stone-700 bg-stone-900/70 hover:border-stone-500 text-center transition">
+                        <div class="text-xs font-semibold text-stone-300">RDT Mist</div>
+                        <div class="text-[10px] text-stone-500" id="rdt-status">OFF</div>
+                    </button>
+                    <button type="button" data-shot-setting onclick="togglePrepTool('screen')" id="tool-screen" class="p-2 rounded-md border border-stone-700 bg-stone-900/70 hover:border-stone-500 text-center transition">
+                        <div class="text-xs font-semibold text-stone-300">Puck Screen</div>
+                        <div class="text-[10px] text-stone-500" id="screen-status">OFF</div>
+                    </button>
+                </div>
+
+                <!-- Tamp Force & Cross Section Visualizer -->
+                <div class="grid grid-cols-12 gap-3 items-center">
+                    <div class="col-span-7 bg-stone-950/60 rounded-md p-2.5 border border-stone-800/80">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-stone-400">Tamp Force</span>
+                            <span id="tampDisplay" class="mono font-semibold text-amber-400">15 kg</span>
+                        </div>
+                        <input type="range" data-shot-setting id="tampSlider" min="5" max="25" step="1" value="15" class="w-full" oninput="updatePrep()">
+                        <div class="flex justify-between text-[10px] text-stone-500 mt-1">
+                            <span>5kg (Loose)</span>
+                            <span>15kg</span>
+                            <span>25kg (Firm)</span>
+                        </div>
+                    </div>
+                    <div class="col-span-5 flex flex-col items-center">
+                        <canvas id="puckCanvas" class="bg-stone-950 w-full h-16 rounded-md border border-stone-800"></canvas>
+                        <span class="text-[10px] text-stone-500 mt-1">Puck Density</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Machine Control Deck (PID Temp, Pressure OPV, Pre-Infusion, Profile) -->
+            <div id="machinePanel" class="steel-panel rounded-lg p-3 flex-1 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="font-display text-[15px] font-semibold text-stone-100 flex items-baseline gap-2">
+                        <span class="mono text-[10px] font-normal text-amber-500">04</span> Machine Calibration & Flow Profile
+                    </span>
+                </div>
+
+                <!-- 4 Machine Controls Grid -->
+                <div class="grid grid-cols-1 grid-rows-4 gap-2 flex-1">
+                    <!-- PID Temp -->
+                    <div class="oled-screen rounded-md p-2.5">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[11px] text-stone-400 uppercase">PID Temp</span>
+                            <span id="tempDisplay" class="mono text-sm font-bold text-rose-400">93.0°C</span>
+                        </div>
+                        <input type="range" data-shot-setting id="tempSlider" min="86" max="98" step="0.5" value="93" class="w-full" oninput="updateMachine()">
+                        <div class="hint flex justify-between text-[10px] text-stone-500 mt-1">
+                            <span>86° Dark</span>
+                            <span>93° Med</span>
+                            <span>98° Light</span>
+                        </div>
+                    </div>
+
+                    <!-- Max Pump Pressure -->
+                    <div class="oled-screen rounded-md p-2.5">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[11px] text-stone-400 uppercase">OPV Peak Bar</span>
+                            <span id="pressureSettingDisplay" class="mono text-sm font-bold text-amber-400">9.0 bar</span>
+                        </div>
+                        <input type="range" data-shot-setting id="pressureSlider" min="5.0" max="11.0" step="0.5" value="9.0" class="w-full" oninput="updateMachine()">
+                        <div class="hint flex justify-between text-[10px] text-stone-500 mt-1">
+                            <span>6b Turbo</span>
+                            <span>9b Std</span>
+                            <span>11b High</span>
+                        </div>
+                    </div>
+
+                    <!-- Pre-Infusion Duration & Hold Bar -->
+                    <div class="oled-screen rounded-md p-2.5">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[11px] text-stone-400 uppercase">Pre-Infusion</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-shot-setting onclick="cyclePreinfusionBar()" id="preinfusionBarBtn" class="mono text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition" title="Click to adjust Pre-Infusion Hold Pressure">2.5 BAR</button>
+                                <span id="preinfusionDisplay" class="mono text-sm font-bold text-sky-400">5s</span>
+                            </div>
+                        </div>
+                        <input type="range" data-shot-setting id="preinfusionSlider" min="0" max="15" step="1" value="5" class="w-full" oninput="updateMachine()">
+                        <div class="hint flex justify-between text-[10px] text-stone-500 mt-1">
+                            <span>0s Off</span>
+                            <span>5s Wet</span>
+                            <span>15s Soak</span>
+                        </div>
+                    </div>
+
+                    <!-- Extraction Profile Selector -->
+                    <div class="oled-screen rounded-md p-2.5 flex flex-col justify-between">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[11px] text-stone-400 uppercase">Flow Profile</span>
+                            <span class="text-[10px] mono text-emerald-400">ACTIVE</span>
+                        </div>
+                        <select data-shot-setting id="profileSelect" onchange="updateMachine()" class="w-full bg-stone-900 border border-stone-700 rounded-lg px-2 py-1.5 text-xs font-medium text-stone-100 focus:outline-none focus:border-amber-500">
+                            <option value="flat">9-Bar Classic Flat</option>
+                            <option value="lever">Spring Lever Decline</option>
+                            <option value="blooming">Blooming Espresso</option>
+                            <option value="turbo">6-Bar Modern Turbo</option>
+                            <option value="manual">Manual Pressure</option>
+                        </select>
+                        <div id="profileDesc" class="text-[10px] text-stone-400 mt-1 truncate">Steady OPV pressure hold</div>
+                    </div>
+                </div>
+                <div id="manualPressureHelp" class="hidden text-[10px] text-stone-400 mt-3">
+                    Drag or scroll the lever to set pressure up to the OPV limit. Pre-infusion is manual; shots stop after 65s at most. History reloads the starting pressure, not live adjustments.
+                </div>
+            </div>
+
+            </div>
+        </section>
+
+        <!-- COLUMN 2: LIVE STAGE (visual flow, graph, award, brew) -->
+        <section class="xl:col-span-4 flex flex-col gap-3 min-h-0">
+
+            <!-- Live Extraction Stage: Portafilter Visual + Analog/Digital Gauges + Telemetry Graph -->
+            <div class="steel-panel rounded-lg p-3 flex-1 min-h-0 flex flex-col">
+                <div class="flex flex-col gap-3 flex-1 min-h-0">
+
+                    <!-- Bottomless Portafilter Live Canvas & Shot Timer Scale (5 cols) -->
+                    <div class="flex flex-col justify-between bg-stone-950 rounded-lg p-2.5 border border-stone-800 relative overflow-hidden flex-none h-[clamp(220px,34vh,340px)]">
+                        <div class="flex items-center justify-between z-10 mb-1">
+                            <span id="shotPhaseBadge" class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
+                                READY TO PULL
+                            </span>
+                            <span class="flex items-center gap-1.5 text-[10px] mono">
+                                <span id="boilerLed" class="w-2 h-2 rounded-full bg-emerald-400 led-pulse"></span>
+                                <span class="text-stone-400">BOILER</span>
+                                <span id="headerTempDisplay" class="text-emerald-400 font-semibold">93.0°C</span>
+                            </span>
+                            <span id="livePressureBadge" class="text-xs mono font-bold text-amber-400">0.0 BAR</span>
+                        </div>
+
+                        <!-- Visual Extraction Canvas (Grouphead, Naked Basket, Tiger-striped Stream, Espresso Cup) -->
+                        <div class="relative w-full flex-1 min-h-[150px] my-1 flex gap-2">
+                            <canvas id="brewCanvas" class="bg-stone-950 min-w-0 flex-1 h-full rounded-md"></canvas>
+                            <div id="manualPressureControl" class="hidden w-20 shrink-0 text-center select-none" onwheel="adjustManualPressureWithWheel(event)">
+                                <label for="manualPressureSlider" class="text-[10px] mono uppercase text-stone-400">Pressure</label>
+                                <div id="manualPressureDisplay" class="mono text-xs font-bold text-amber-400">0.0 bar</div>
+                                <div class="manual-lever-well my-1">
+                                    <input type="range" id="manualPressureSlider" min="0" max="9" step="0.5" value="0" disabled oninput="updateManualPressure()">
+                                </div>
+                                <div class="text-[9px] mono text-stone-500">↑ more bar</div>
+                            </div>
+                        </div>
+
+                        <!-- Acaia-Style Digital Shot Timer & Weight Scale -->
+                        <div class="oled-screen rounded-md p-2.5 grid grid-cols-3 items-center text-center z-10">
+                            <div>
+                                <div class="text-[9px] uppercase text-stone-500 tracking-wider">Time</div>
+                                <div id="timerDisplay" class="mono text-lg sm:text-xl font-bold text-stone-100">0.0<span class="text-xs text-stone-400">s</span></div>
+                            </div>
+                            <div class="border-x border-stone-800">
+                                <div class="text-[9px] uppercase text-stone-500 tracking-wider">Ratio</div>
+                                <div id="ratioDisplay" class="mono text-sm sm:text-base font-semibold text-amber-400">1 : 0.0</div>
+                            </div>
+                            <div>
+                                <div class="text-[9px] uppercase text-stone-500 tracking-wider">Weight</div>
+                                <div id="weightDisplay" class="mono text-lg sm:text-xl font-bold text-emerald-400">0.0<span class="text-xs text-stone-400">g</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Telemetry Plot + Post-Shot Tasting & Extraction Analysis (7 cols) -->
+                    <div class="flex flex-col justify-between gap-2.5 flex-1 min-h-0">
+                        
+                        <!-- Live Telemetry Plot -->
+                        <div class="oled-screen rounded-md p-2.5 flex flex-col flex-1 min-h-[120px]">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-[11px] font-semibold text-stone-300">Live Extraction Telemetry</span>
+                                <div class="flex items-center gap-3 text-[10px] mono">
+                                    <span class="flex items-center gap-1 text-amber-400"><span class="w-2 h-0.5 bg-amber-400 inline-block"></span>Pressure (bar)</span>
+                                    <span class="flex items-center gap-1 text-sky-400"><span class="w-2 h-0.5 bg-sky-400 inline-block"></span>Flow (g/s)</span>
+                                    <span class="flex items-center gap-1 text-emerald-400"><span class="w-2 h-0.5 bg-emerald-400 inline-block"></span>Yield (g)</span>
+                                </div>
+                            </div>
+                            <div class="relative w-full flex-1 min-h-[70px]">
+                                <canvas id="telemetryCanvas" class="w-full h-full"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Shot Analysis / Barista Tasting Card -->
+                        <div id="tastingCard" class="rounded-md p-3 bg-stone-950 border border-stone-800 transition-all">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2">
+                                    <span id="verdictEmoji" class="text-lg">☕</span>
+                                    <span id="verdictTitle" class="text-sm font-bold text-stone-200">Dial in your parameters & pull a shot</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs mono">
+                                    <span class="px-2 py-0.5 rounded bg-stone-900 text-stone-300 border border-stone-800">EY: <strong id="eyDisplay" class="text-amber-400">--%</strong></span>
+                                    <span class="px-2 py-0.5 rounded bg-stone-900 text-stone-300 border border-stone-800">TDS: <strong id="tdsDisplay" class="text-sky-400">--%</strong></span>
+                                </div>
+                            </div>
+                            <p id="verdictNotes" class="text-[11px] text-stone-400 leading-snug">
+                                Adjust grind size, dose, puck prep, and PID settings, then engage the brew paddle below. Watch the bottomless portafilter stream and live flow rate to hit the 18–22% Extraction Yield sweet spot.
+                            </p>
+                        </div>
+
+                        <!-- Target Ratio + Tactile Brew Paddle & Auto-Stop Toggle -->
+                        <div class="flex items-center justify-end gap-2 text-xs text-stone-400 pt-1">
+                            <span>Target Ratio:</span>
+                            <div class="flex items-center gap-2 bg-stone-950 px-2 py-1 rounded-lg border border-stone-800">
+                                <select id="targetRatioSelect" data-shot-setting onchange="setTargetRatio(this.value)" class="bg-stone-950 text-amber-400 font-semibold text-xs outline-none cursor-pointer">
+                                    <option value="ristretto">Ristretto 1:1.5</option>
+                                    <option value="classic" selected>Classic 1:2</option>
+                                    <option value="lungo">Lungo 1:3</option>
+                                </select>
+                                <span id="targetYieldDisplay" class="mono text-amber-400 font-semibold text-center">37g</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" id="brewBtn" onclick="toggleBrew()" class="brew-paddle flex-grow py-3 px-6 rounded-md bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm tracking-wide uppercase flex items-center justify-center gap-2.5 cursor-pointer">
+                                <span id="brewBtnIcon" class="w-3 h-3 rounded-full bg-stone-950"></span>
+                                <span id="brewBtnText">ENGAGE BREW PADDLE</span>
+                            </button>
+
+                            <label class="flex items-center gap-2 px-3.5 py-3 rounded-md bg-stone-900 border border-stone-800 cursor-pointer select-none text-xs text-stone-300 hover:border-stone-700">
+                                <input type="checkbox" data-shot-setting id="autoStopCheck" checked class="accent-amber-500 w-4 h-4 rounded">
+                                <span>Auto-stop at <strong id="autoStopLabel" class="text-amber-400 mono">37g</strong></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- COLUMN 3: SHOT LOG -->
+        <section class="xl:col-span-3 flex flex-col min-h-0">
+
+            <!-- Recent Shots History Table -->
+            <div class="steel-panel rounded-lg p-3 flex flex-col flex-1 min-h-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-display text-[15px] font-semibold text-stone-100 flex items-baseline gap-2">
+                            <span class="mono text-[10px] font-normal text-amber-500">05</span> Shot Log & Dial-In History
+                        </span>
+                        <span id="historyCountBadge" class="text-[11px] mono px-2 py-0.5 rounded-full bg-stone-800 text-stone-400 border border-stone-700">0 Shots</span>
+                    </div>
+                    <button type="button" onclick="clearShotHistory()" id="clearHistoryBtn" class="hidden text-[11px] text-stone-400 hover:text-rose-400 px-2.5 py-1 rounded-lg bg-stone-900/80 border border-stone-800 hover:border-rose-500/40 transition">
+                        Clear Log
+                    </button>
+                </div>
+
+                <div class="oled-screen rounded-md overflow-hidden flex-1 min-h-0 flex flex-col">
+                    <div id="shotHistoryBody" class="divide-y divide-stone-800/60 text-xs flex-1 min-h-0 overflow-y-auto">
+                        <div id="emptyHistoryRow" class="py-6 px-4 text-center text-stone-500 text-xs">
+                            No shots pulled yet. Engage the brew paddle to log your first extraction!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Custom Non-Blocking Toast Message Box -->
+    <div id="toastBox" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-stone-900 border border-amber-500/40 text-stone-100 px-4 py-2.5 rounded-md shadow-2xl text-xs flex items-center gap-2">
+            <span class="text-amber-400">●</span>
+            <span id="toastText">Notification</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. SIMULATOR STATE & COFFEE CHEMISTRY DATA
+        // ==========================================
+        const state = {
+            bean: 'medium',
+            restDays: 12,
+            grindMicrons: 260,
+            doseGrams: 18.5,
+            tampKg: 15,
+            prep: { wdt: true, rdt: false, screen: false },
+            tempC: 93.0,
+            peakBar: 9.0,
+            preinfusionSec: 5,
+            preinfusionBar: 2.5,
+            profile: 'flat',
+            manualPressureBar: 0,
+            targetRatio: 'classic',
+            targetYield: 37,
+
+            // Live extraction state
+            isBrewing: false,
+            elapsedSec: 0,
+            currentBar: 0,
+            manualStartingBar: 0,
+            manualPeakBar: 0,
+            manualPreinfusionExposureSec: 0,
+            manualHighPressureStarted: false,
+            flowRateGs: 0,
+            yieldGrams: 0,
+            puckSaturation: 0,      // 0 to 1
+            puckWaterGrams: 0,
+            puckWaterCapacityGrams: 0,
+            waterInputRateGs: 0,
+            waterInputGrams: 0,
+            waterOutputGrams: 0,
+            extractedSolidsG: 0,    // Total dissolved coffee mass extracted
+            streamTds: 0,
+            fastSolidsRemainingG: 0,
+            slowSolidsRemainingG: 0,
+            channelingEvents: 0,
+            channelMarkers: [],     // Timestamps & pressure where fractures occurred
+            telemetry: [],          // Array of {t, p, f, w}
+            drops: [],              // Visual droplets for bottomless canvas
+            shotHistory: [],        // Array of completed shot records
+
+            // Audio
+            soundEnabled: false,
+            audioContext: null,
+            pumpSynth: null,
+            pumpFilter: null,
+            pumpGain: null
+        };
+
+        // Reduced-order coefficients calibrated to the baseline recipe, not universal constants.
+        const extractionModel = {
+            waterRetentionPerDose: 1.25,
+            breakthroughSpread: 0.4,
+            dryPermeabilityBoost: 10,
+            maxWaterInRateGs: 5,
+            waterEntryThresholdBar: 0.2,
+            fastSolublesShare: 0.68,
+            fastExtractionRate: 1.25,
+            slowExtractionRate: 0.30,
+            temperatureSensitivity: 0.025,
+            referenceFlowGs: 1.2
+        };
+
+        const beanProperties = {
+            light: {
+                name: 'Ethiopia Washed (Light)',
+                shortName: 'Light',
+                puckResistanceFactor: 1.14,
+                extractableFraction: 0.27,
+                extractionRateFactor: 0.88,
+                cremaFactor: 0.65,
+                idealTemp: 94.5,
+                color: '#92400e',
+                cremaColor: '#d97706'
+            },
+            medium: {
+                name: 'Colombia Huila (Medium)',
+                shortName: 'Medium',
+                puckResistanceFactor: 1.00,
+                extractableFraction: 0.28,
+                extractionRateFactor: 1.00,
+                cremaFactor: 1.00,
+                idealTemp: 93.0,
+                color: '#5c2d16',
+                cremaColor: '#b45309'
+            },
+            dark: {
+                name: 'Italian Napoli (Dark)',
+                shortName: 'Dark',
+                puckResistanceFactor: 0.87,
+                extractableFraction: 0.29,
+                extractionRateFactor: 1.08,
+                cremaFactor: 1.35,
+                idealTemp: 90.0,
+                color: '#29150c',
+                cremaColor: '#78350f'
+            }
+        };
+
+        const profileDescriptions = {
+            flat: 'Steady OPV pressure hold',
+            lever: 'Peaks fast, gently tapers to 4.5 bar',
+            blooming: 'Soaks, pauses pressure to bloom, then ramps',
+            turbo: 'Low 6-bar fast extraction for clarity',
+            manual: 'Live pressure control; pre-infusion is manual'
+        };
+
+        // ==========================================
+        // 2. UI CONTROLS & VISUAL FEEDBACK UPDATES
+        // ==========================================
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastText').textContent = msg;
+            box.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        function selectBean(type) {
+            if (state.isBrewing) return;
+            state.bean = type;
+            ['light', 'medium', 'dark'].forEach(b => {
+                const btn = document.getElementById(`bean-${b}`);
+                if (b === type) {
+                    btn.className = 'bean-btn p-2.5 rounded-md border-2 border-amber-500 bg-amber-500/10 text-left transition';
+                } else {
+                    btn.className = 'bean-btn p-2.5 rounded-md border border-stone-700 bg-stone-900/80 hover:border-amber-500/60 text-left transition';
+                }
+            });
+            updatePrep();
+            drawBrewStage();
+            showToast(`Hopper loaded: ${beanProperties[type].name}`);
+        }
+
+        function updatePrep() {
+            if (state.isBrewing) return;
+            state.restDays = parseInt(document.getElementById('restSlider').value, 10);
+            state.grindMicrons = parseInt(document.getElementById('grindSlider').value, 10);
+            state.tampKg = parseInt(document.getElementById('tampSlider').value, 10);
+
+            document.getElementById('restDaysDisplay').textContent = `${state.restDays} days`;
+            const freshTag = document.getElementById('beanFreshnessTag');
+            if (state.restDays < 7) {
+                freshTag.textContent = 'Very Fresh (High CO₂)';
+                freshTag.className = 'text-[11px] mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
+            } else if (state.restDays <= 24) {
+                freshTag.textContent = 'Peak Degassed';
+                freshTag.className = 'text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400';
+            } else {
+                freshTag.textContent = 'Aged / Low Crema';
+                freshTag.className = 'text-[11px] mono px-2 py-0.5 rounded bg-stone-800 text-stone-400';
+            }
+
+            document.getElementById('micronDisplay').textContent = `${state.grindMicrons} µm`;
+            const stepNum = ((state.grindMicrons - 150) / 30).toFixed(1);
+            document.getElementById('grindStepLabel').textContent = `Dial #${stepNum}`;
+
+            document.getElementById('tampDisplay').textContent = `${state.tampKg} kg`;
+
+            updateChannelingRiskBadge();
+
+            drawGrindParticles();
+            drawPuckCrossSection();
+        }
+
+        function updateChannelingRiskBadge() {
+            const risk = calculateChannelingRisk();
+            const badge = document.getElementById('channelRiskBadge');
+            if (risk < 0.14) {
+                badge.textContent = `Channel Risk: Low (${Math.round(risk * 100)}%)`;
+                badge.className = 'text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+            } else if (risk < 0.32) {
+                badge.textContent = `Channel Risk: Med (${Math.round(risk * 100)}%)`;
+                badge.className = 'text-[11px] mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            } else {
+                badge.textContent = `Channel Risk: High (${Math.round(risk * 100)}%)`;
+                badge.className = 'text-[11px] mono px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30';
+            }
+        }
+
+        function adjustDose(delta) {
+            if (state.isBrewing) return;
+            state.doseGrams = Math.min(22.0, Math.max(14.0, +(state.doseGrams + delta).toFixed(1)));
+            document.getElementById('doseDisplay').textContent = `${state.doseGrams.toFixed(1)}g`;
+            syncTargetYield();
+            drawPuckCrossSection();
+        }
+
+        const ratioPresets = {
+            ristretto: { ratio: 1.5, timeWindow: [18, 25], tdsRange: [11, 14] },
+            classic: { ratio: 2, timeWindow: [25, 30], tdsRange: [8.5, 11.5] },
+            lungo: { ratio: 3, timeWindow: [30, 40], tdsRange: [6, 9] }
+        };
+
+        function syncTargetYield() {
+            state.targetYield = Math.round(state.doseGrams * ratioPresets[state.targetRatio].ratio);
+            document.getElementById('targetYieldDisplay').textContent = `${state.targetYield}g`;
+            document.getElementById('autoStopLabel').textContent = `${state.targetYield}g`;
+        }
+
+        function setTargetRatio(key) {
+            if (state.isBrewing || !ratioPresets[key]) return;
+            state.targetRatio = key;
+            syncTargetYield();
+        }
+
+        function togglePrepTool(tool) {
+            if (state.isBrewing) return;
+            state.prep[tool] = !state.prep[tool];
+            const btn = document.getElementById(`tool-${tool}`);
+            const status = document.getElementById(`${tool}-status`);
+            if (state.prep[tool]) {
+                btn.className = 'p-2 rounded-md border border-amber-500/60 bg-amber-500/15 text-center transition';
+                btn.querySelector('div').className = 'text-xs font-semibold text-amber-300';
+                status.textContent = 'DONE';
+                status.className = 'text-[10px] text-stone-300';
+            } else {
+                btn.className = 'p-2 rounded-md border border-stone-700 bg-stone-900/70 hover:border-stone-500 text-center transition';
+                btn.querySelector('div').className = 'text-xs font-semibold text-stone-300';
+                status.textContent = 'OFF';
+                status.className = 'text-[10px] text-stone-500';
+            }
+            updatePrep();
+        }
+
+        function cyclePreinfusionBar() {
+            if (state.isBrewing || state.profile === 'manual') return;
+            const levels = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0];
+            const idx = levels.indexOf(state.preinfusionBar);
+            state.preinfusionBar = levels[(idx + 1) % levels.length];
+            document.getElementById('preinfusionBarBtn').textContent = `${state.preinfusionBar.toFixed(1)} BAR`;
+            updatePrep();
+            showToast(`Pre-infusion target pressure: ${state.preinfusionBar.toFixed(1)} bar`);
+        }
+
+        function updateMachine() {
+            if (state.isBrewing) return;
+            state.tempC = parseFloat(document.getElementById('tempSlider').value);
+            state.peakBar = parseFloat(document.getElementById('pressureSlider').value);
+            state.preinfusionSec = parseInt(document.getElementById('preinfusionSlider').value, 10);
+            state.profile = document.getElementById('profileSelect').value;
+            state.manualPreinfusionExposureSec = 0;
+            state.manualPressureBar = Math.min(state.manualPressureBar, state.peakBar);
+            const manualSlider = document.getElementById('manualPressureSlider');
+            manualSlider.max = state.peakBar;
+            manualSlider.value = state.manualPressureBar;
+            manualSlider.disabled = state.profile !== 'manual';
+            document.getElementById('manualPressureControl').classList.toggle('hidden', state.profile !== 'manual');
+            document.getElementById('manualPressureHelp').classList.toggle('hidden', state.profile !== 'manual');
+            document.getElementById('manualPressureDisplay').textContent = `${state.manualPressureBar.toFixed(1)} bar`;
+            setShotSettingsDisabled(false);
+
+            document.getElementById('tempDisplay').textContent = `${state.tempC.toFixed(1)}°C`;
+            document.getElementById('headerTempDisplay').textContent = `${state.tempC.toFixed(1)}°C`;
+            document.getElementById('pressureSettingDisplay').textContent = `${state.peakBar.toFixed(1)} bar`;
+            document.getElementById('preinfusionDisplay').textContent = `${state.preinfusionSec}s`;
+            document.getElementById('profileDesc').textContent = profileDescriptions[state.profile];
+
+            if (state.profile === 'turbo' && state.peakBar > 6.5) {
+                showToast('Tip: Turbo profile works best around 6.0 bar & ~310µm grind');
+            }
+            updatePrep();
+            drawBrewStage();
+        }
+
+        function updateManualPressure() {
+            if (state.profile !== 'manual') return;
+            const slider = document.getElementById('manualPressureSlider');
+            const pressure = Number(slider.value);
+            if (!Number.isFinite(pressure)) {
+                console.error('Invalid manual pressure:', slider.value);
+                showToast('Invalid manual pressure');
+                return;
+            }
+            state.manualPressureBar = Math.max(0, Math.min(state.peakBar, pressure));
+            slider.value = state.manualPressureBar;
+            document.getElementById('manualPressureDisplay').textContent = `${state.manualPressureBar.toFixed(1)} bar`;
+            updateChannelingRiskBadge();
+        }
+
+        function adjustManualPressureWithWheel(event) {
+            const slider = document.getElementById('manualPressureSlider');
+            if (state.profile !== 'manual' || slider.disabled || event.ctrlKey || event.deltaY === 0) return;
+            event.preventDefault();
+            if (event.deltaY < 0) slider.stepUp();
+            else slider.stepDown();
+            updateManualPressure();
+        }
+
+        // ==========================================
+        // 3. REALISTIC ESPRESSO HYDRAULIC & EXTRACTION PHYSICS
+        // ==========================================
+        function resetExtractionMasses() {
+            const bean = beanProperties[state.bean];
+            const availableSolids = state.doseGrams * bean.extractableFraction;
+            state.yieldGrams = 0;
+            state.flowRateGs = 0;
+            state.puckSaturation = 0;
+            state.puckWaterGrams = 0;
+            state.puckWaterCapacityGrams = state.doseGrams * extractionModel.waterRetentionPerDose;
+            state.waterInputRateGs = 0;
+            state.waterInputGrams = 0;
+            state.waterOutputGrams = 0;
+            state.extractedSolidsG = 0;
+            state.streamTds = 0;
+            state.fastSolidsRemainingG = availableSolids * extractionModel.fastSolublesShare;
+            state.slowSolidsRemainingG = availableSolids - state.fastSolidsRemainingG;
+        }
+
+        function retainedWaterForInput(waterInputGrams, capacityGrams) {
+            const inputRatio = waterInputGrams / capacityGrams;
+            const start = 1 - extractionModel.breakthroughSpread;
+            const end = 1 + extractionModel.breakthroughSpread;
+            if (inputRatio <= start) return waterInputGrams;
+            if (inputRatio >= end) return capacityGrams;
+
+            // Integrate a smoothstep outlet fraction across the breakthrough interval.
+            const progress = (inputRatio - start) / (end - start);
+            return capacityGrams * (start + (end - start) *
+                (progress - progress ** 3 + 0.5 * progress ** 4));
+        }
+
+        function calculateChannelingRisk(completedShot = false) {
+            let risk = 0.50; // Base risk without puck prep
+            if (state.prep.wdt) risk -= 0.18;
+            if (state.prep.screen) risk -= 0.09;
+            if (state.prep.rdt) risk -= 0.06;
+
+            // Extremely fine grind causes puck fracture / channeling
+            if (state.grindMicrons < 190) risk += (190 - state.grindMicrons) * 0.004;
+            // Very high pressure (>9.5 bar) compresses puck bottom & induces channeling
+            const riskPressure = state.profile === 'manual'
+                ? (state.isBrewing || completedShot ? state.manualPeakBar : state.manualPressureBar)
+                : state.peakBar;
+            if (riskPressure > 9.5) risk += (riskPressure - 9.5) * 0.07;
+
+            // Low-pressure wetting reduces, but does not eliminate, the estimated risk.
+            const preinfusionBenefit = state.profile === 'manual'
+                ? 0.3 * Math.min(1, state.manualPreinfusionExposureSec / 8)
+                : 0.3 * Math.min(1, state.preinfusionSec / 8) * Math.min(1, state.preinfusionBar / 2.5);
+            // Preinfusion cannot compensate for a loosely packed puck.
+            const lightTampRisk = Math.max(0, 10 - state.tampKg) * 0.132;
+            const wettingAdjustedRisk = risk * (1 - preinfusionBenefit);
+            return Math.min(0.85, Math.max(0.02,
+                1 - (1 - wettingAdjustedRisk) * (1 - lightTampRisk)));
+        }
+
+        function getTargetPressure(t) {
+            if (state.profile === 'manual') {
+                return Math.max(0, Math.min(state.peakBar, state.manualPressureBar));
+            }
+            // Phase 1: Pre-infusion holds at user-configured low pressure (default 2.5 bar)
+            if (state.preinfusionSec > 0 && t < state.preinfusionSec) {
+                const fillRamp = Math.min(1, t / 0.6); // 0.6s headspace fill to exact PI pressure
+                return state.preinfusionBar * fillRamp;
+            }
+
+            const postPiTime = t - state.preinfusionSec;
+            const maxP = state.profile === 'turbo' ? Math.min(state.peakBar, 6.2) : state.peakBar;
+
+            if (state.profile === 'flat') {
+                // Smooth 1.2s pump ramp from PI pressure up to OPV peak
+                const ramp = Math.min(1, postPiTime / 1.2);
+                const startP = state.preinfusionSec > 0 ? state.preinfusionBar : 0;
+                return startP + (maxP - startP) * ramp;
+            }
+            if (state.profile === 'lever') {
+                // Spring lever peaks fast then smoothly declines as spring uncoils
+                if (postPiTime < 1.2) {
+                    const startP = state.preinfusionSec > 0 ? state.preinfusionBar : 0;
+                    return startP + (maxP - startP) * (postPiTime / 1.2);
+                }
+                const decline = Math.max(4.2, maxP - (postPiTime - 1.2) * 0.16);
+                return decline;
+            }
+            if (state.profile === 'blooming') {
+                // 6-second zero-pressure bloom pause after initial wetting, then ramp
+                if (postPiTime < 6.0) return 0.6;
+                const ramp = Math.min(1, (postPiTime - 6.0) / 1.5);
+                return 0.6 + (maxP - 0.6) * ramp;
+            }
+            if (state.profile === 'turbo') {
+                const ramp = Math.min(1, postPiTime / 0.8);
+                const startP = state.preinfusionSec > 0 ? state.preinfusionBar : 0;
+                return startP + (maxP - startP) * ramp;
+            }
+            return maxP;
+        }
+
+        function computePuckResistance() {
+            const bean = beanProperties[state.bean];
+            // Effective puck resistance: finer grounds and deeper beds reduce permeability.
+            const grindFactor = Math.pow(260 / state.grindMicrons, 2.35);
+            // Dose depth factor
+            const doseFactor = Math.pow(state.doseGrams / 18.5, 1.35);
+            // Tamp compression factor (subtle effect beyond ~12kg)
+            const tampFactor = 0.88 + (state.tampKg / 15) * 0.14;
+            // Fresh CO2 gas creates extra resistance early in the shot; stale beans flow faster
+            const gasFactor = state.restDays < 14
+                ? 1 + ((14 - state.restDays) / 12) * 0.25
+                : 1 - Math.min(0.25, ((state.restDays - 14) / 31) * 0.25);
+
+            // Puck erosion over time: as solubles wash out, resistance drops ~1% per 1.35g yield
+            const erosionFactor = Math.max(0.45, 1 - (state.yieldGrams / 135));
+            // Channeling drops puck resistance abruptly
+            const channelFactor = Math.pow(0.81, state.channelingEvents);
+
+            // Effective resistance scale calibrated around the default 18.5g recipe.
+            const baseResistance = 6.9;
+            return baseResistance * grindFactor * doseFactor * tampFactor * bean.puckResistanceFactor * gasFactor * erosionFactor * channelFactor;
+        }
+
+        // ==========================================
+        // 4. BREWING LOOP & REAL-TIME SIMULATION
+        // ==========================================
+        let brewInterval = null;
+        let lastFrameTime = 0;
+
+        function setShotSettingsDisabled(disabled) {
+            document.querySelectorAll('[data-shot-setting]').forEach(control => {
+                control.disabled = disabled;
+            });
+            document.getElementById('preinfusionSlider').disabled = disabled || state.profile === 'manual';
+            document.getElementById('preinfusionBarBtn').disabled = disabled || state.profile === 'manual';
+        }
+
+        function toggleBrew() {
+            if (state.isBrewing) {
+                stopBrew('Manual Stop');
+            } else {
+                startBrew();
+            }
+        }
+
+        function startBrew() {
+            // Reset live shot telemetry
+            state.isBrewing = true;
+            setShotSettingsDisabled(true);
+            state.elapsedSec = 0;
+            state.currentBar = 0;
+            state.manualStartingBar = state.manualPressureBar;
+            state.manualPeakBar = 0;
+            state.manualPreinfusionExposureSec = 0;
+            state.manualHighPressureStarted = false;
+            resetExtractionMasses();
+            state.channelingEvents = 0;
+            state.channelMarkers = [];
+            state.telemetry = [];
+            state.drops = [];
+
+            const btn = document.getElementById('brewBtn');
+            btn.classList.add('active', 'from-rose-600', 'via-rose-500', 'to-rose-600');
+            btn.classList.remove('from-amber-500', 'via-amber-600', 'to-amber-500');
+            document.getElementById('brewBtnText').textContent = 'STOP SHOT';
+            document.getElementById('shotPhaseBadge').textContent = state.profile === 'manual' ? 'MANUAL CONTROL' : 'PRE-INFUSING';
+            document.getElementById('shotPhaseBadge').className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40';
+
+            document.getElementById('verdictEmoji').textContent = '⏳';
+            document.getElementById('verdictTitle').textContent = 'Extracting espresso...';
+            document.getElementById('verdictNotes').textContent = 'Observing puck saturation, first drops, crema tiger-striping, and flow rate.';
+            document.getElementById('eyDisplay').textContent = '--%';
+            document.getElementById('tdsDisplay').textContent = '--%';
+
+            if (state.soundEnabled) startPumpAudio();
+
+            lastFrameTime = performance.now();
+            brewInterval = setInterval(brewStep, 50); // 20Hz physics tick
+        }
+
+        function brewStep() {
+            const now = performance.now();
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            state.elapsedSec += dt;
+
+            // 1. Pressure calculation (holds exact pre-infusion bar during PI phase)
+            const targetP = getTargetPressure(state.elapsedSec);
+            state.currentBar += (targetP - state.currentBar) * Math.min(1, dt * 8);
+            if (state.profile === 'manual') {
+                state.manualPeakBar = Math.max(state.manualPeakBar, state.currentBar);
+                if (state.currentBar > 5) state.manualHighPressureStarted = true;
+                if (!state.manualHighPressureStarted && state.currentBar > 0.2 && state.currentBar <= 4) {
+                    state.manualPreinfusionExposureSec += dt * Math.min(1, state.currentBar / 2.5);
+                }
+            }
+
+            // 2. Stochastic channeling check as the puck begins to break through
+            if (state.currentBar > 5.0 && state.puckSaturation >= 0.60 && state.channelingEvents < 3) {
+                const shotRisk = calculateChannelingRisk();
+                const hazardRatePerSec = -Math.log(1 - shotRisk) / 22.0 *
+                    (1 + state.channelingEvents * 0.5);
+
+                if (Math.random() < 1 - Math.exp(-hazardRatePerSec * dt)) {
+                    state.channelingEvents++;
+                    state.channelMarkers.push({
+                        t: state.elapsedSec,
+                        p: state.currentBar,
+                        f: state.flowRateGs,
+                        num: state.channelingEvents
+                    });
+                    showToast(`⚠️ Channeling fracture #${state.channelingEvents} at ${state.elapsedSec.toFixed(1)}s!`);
+                }
+            }
+
+            // 3. Darcy-style water flow; dry-puck permeability falls as the bed wets.
+            const effectiveBar = Math.max(0, state.currentBar - extractionModel.waterEntryThresholdBar);
+            let targetWaterInRate = 0;
+            if (state.currentBar > extractionModel.waterEntryThresholdBar) {
+                const dryPermeability = 1 + (extractionModel.dryPermeabilityBoost - 1) *
+                    Math.pow(1 - state.puckSaturation, 2);
+                targetWaterInRate = Math.min(
+                    extractionModel.maxWaterInRateGs,
+                    (effectiveBar / computePuckResistance()) * 1.18 * dryPermeability
+                );
+            }
+            if (targetWaterInRate > 0) {
+                const jitter = 1 + (Math.random() - 0.5) * 0.035;
+                targetWaterInRate *= jitter;
+            }
+            state.waterInputRateGs += (targetWaterInRate - state.waterInputRateGs) * Math.min(1, dt * 6.5);
+
+            const dWaterIn = state.waterInputRateGs * dt;
+            const newWaterInput = state.waterInputGrams + dWaterIn;
+            const newWaterRetained = retainedWaterForInput(newWaterInput, state.puckWaterCapacityGrams);
+            const dWaterRetained = Math.max(0, Math.min(dWaterIn, newWaterRetained - state.puckWaterGrams));
+            const dWaterOut = dWaterIn - dWaterRetained;
+            state.puckWaterGrams += dWaterRetained;
+            state.puckSaturation = Math.min(1, state.puckWaterGrams / state.puckWaterCapacityGrams);
+            state.waterInputGrams = newWaterInput;
+            state.waterOutputGrams += dWaterOut;
+
+            // 4. Finite fast/slow soluble pools; bypassed channel flow extracts less.
+            const bean = beanProperties[state.bean];
+            const tempFactor = Math.exp((state.tempC - 93) * extractionModel.temperatureSensitivity);
+            const contactedWaterG = dWaterOut * Math.pow(0.82, state.channelingEvents);
+            const waterOutRate = dt > 0 ? dWaterOut / dt : 0;
+            const contactFactor = Math.max(0.75, Math.min(1.3,
+                Math.pow(extractionModel.referenceFlowGs / Math.max(0.25, waterOutRate), 0.15)
+            ));
+            const extractionExposure = bean.extractionRateFactor * tempFactor *
+                contactFactor * contactedWaterG / state.doseGrams;
+            const dFastSolids = state.fastSolidsRemainingG *
+                (1 - Math.exp(-extractionModel.fastExtractionRate * extractionExposure));
+            const dSlowSolids = state.slowSolidsRemainingG *
+                (1 - Math.exp(-extractionModel.slowExtractionRate * extractionExposure));
+            const dSolids = dFastSolids + dSlowSolids;
+            state.fastSolidsRemainingG -= dFastSolids;
+            state.slowSolidsRemainingG -= dSlowSolids;
+            state.extractedSolidsG += dSolids;
+
+            const dYield = dWaterOut + dSolids;
+            state.yieldGrams += dYield;
+            state.flowRateGs = dt > 0 ? dYield / dt : 0;
+            state.streamTds = dYield > 0 ? dSolids / dYield : 0;
+
+            // Update Phase Badge
+            const phaseBadge = document.getElementById('shotPhaseBadge');
+            if (state.profile === 'manual' && state.flowRateGs > 0.12 && getBlondingFactor() >= 0.5) {
+                phaseBadge.textContent = 'BLONDING';
+                phaseBadge.className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40';
+            } else if (state.profile === 'manual') {
+                phaseBadge.textContent = 'MANUAL CONTROL';
+                phaseBadge.className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            } else if (state.elapsedSec < state.preinfusionSec) {
+                phaseBadge.textContent = `PRE-INFUSING (${state.currentBar.toFixed(1)}b)`;
+                phaseBadge.className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40';
+            } else if (state.profile === 'blooming' && state.elapsedSec < state.preinfusionSec + 6) {
+                phaseBadge.textContent = 'BLOOMING SOAK';
+                phaseBadge.className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40';
+            } else if (state.flowRateGs > 0.12 && getBlondingFactor() >= 0.5) {
+                phaseBadge.textContent = 'BLONDING';
+                phaseBadge.className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40';
+            } else {
+                phaseBadge.textContent = 'EXTRACTING';
+                phaseBadge.className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            }
+
+            // Update Digital Readouts (including live EY% & TDS% calculation)
+            document.getElementById('livePressureBadge').textContent = `${state.currentBar.toFixed(1)} BAR`;
+            document.getElementById('timerDisplay').innerHTML = `${state.elapsedSec.toFixed(1)}<span class="text-xs text-stone-400">s</span>`;
+            const ratio = (state.yieldGrams / state.doseGrams).toFixed(1);
+            document.getElementById('ratioDisplay').textContent = `1 : ${ratio}`;
+            document.getElementById('weightDisplay').innerHTML = `${state.yieldGrams.toFixed(1)}<span class="text-xs text-stone-400">g</span>`;
+
+            if (state.yieldGrams > 0.15) {
+                const liveEy = (state.extractedSolidsG / state.doseGrams) * 100;
+                const liveTds = (state.extractedSolidsG / state.yieldGrams) * 100;
+                document.getElementById('eyDisplay').textContent = `${liveEy.toFixed(1)}%`;
+                document.getElementById('tdsDisplay').textContent = `${liveTds.toFixed(1)}%`;
+            } else {
+                document.getElementById('eyDisplay').textContent = '0.0%';
+                document.getElementById('tdsDisplay').textContent = '0.0%';
+            }
+
+            updatePumpAudio(state.currentBar);
+
+            // Record telemetry every ~0.2s
+            if (state.telemetry.length === 0 || state.elapsedSec - state.telemetry[state.telemetry.length - 1].t >= 0.2) {
+                state.telemetry.push({
+                    t: state.elapsedSec,
+                    p: state.currentBar,
+                    f: state.flowRateGs,
+                    w: state.yieldGrams
+                });
+                if (state.profile === 'manual') updateChannelingRiskBadge();
+            }
+
+            drawBrewStage();
+            drawTelemetryGraph();
+
+            // Auto-stop checks
+            const autoStop = document.getElementById('autoStopCheck').checked;
+            if (autoStop && state.yieldGrams >= state.targetYield) {
+                stopBrew(`Auto-stopped at ${state.targetYield}g target yield`);
+            } else if (state.elapsedSec >= 65) {
+                stopBrew(state.profile === 'manual' ? '65s safety timeout' : '65s safety timeout (Machine choked)');
+            }
+        }
+
+        function stopBrew(reason) {
+            state.isBrewing = false;
+            setShotSettingsDisabled(false);
+            clearInterval(brewInterval);
+            stopPumpAudio();
+
+            const btn = document.getElementById('brewBtn');
+            btn.classList.remove('active', 'from-rose-600', 'via-rose-500', 'to-rose-600');
+            btn.classList.add('from-amber-500', 'via-amber-600', 'to-amber-500');
+            document.getElementById('brewBtnText').textContent = 'PULL ANOTHER SHOT';
+            document.getElementById('shotPhaseBadge').textContent = 'SHOT COMPLETE';
+            document.getElementById('shotPhaseBadge').className = 'text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+
+            state.currentBar = 0;
+            state.flowRateGs = 0;
+            document.getElementById('livePressureBadge').textContent = '0.0 BAR';
+
+            evaluateShot(reason);
+            if (state.profile === 'manual') {
+                state.manualPreinfusionExposureSec = 0;
+                updateChannelingRiskBadge();
+            }
+            drawBrewStage();
+            drawTelemetryGraph();
+        }
+
+        function evaluateShot(stopReason) {
+            // Calculate Extraction Yield (EY %) and Total Dissolved Solids (TDS %)
+            const ey = state.yieldGrams > 0
+                ? (state.extractedSolidsG / state.doseGrams) * 100
+                : 0;
+            const tds = state.yieldGrams > 0
+                ? (state.extractedSolidsG / state.yieldGrams) * 100
+                : 0;
+
+            document.getElementById('eyDisplay').textContent = `${ey.toFixed(1)}%`;
+            document.getElementById('tdsDisplay').textContent = `${tds.toFixed(1)}%`;
+
+            const emojiEl = document.getElementById('verdictEmoji');
+            const titleEl = document.getElementById('verdictTitle');
+            const notesEl = document.getElementById('verdictNotes');
+            const cardEl = document.getElementById('tastingCard');
+
+            const time = state.elapsedSec;
+            const postPiTime = state.profile === 'manual' ? time : Math.max(0, time - state.preinfusionSec);
+            const timeLabel = state.profile === 'manual' ? 'total' : 'post-PI';
+            let shortVerdict = '';
+            let emoji = '';
+            let badgeClass = '';
+
+            if (state.yieldGrams < 3) {
+                emoji = '🧱';
+                shortVerdict = 'Choked';
+                badgeClass = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+                titleEl.textContent = 'Choked Shot — Puck Too Dense';
+                titleEl.className = 'text-sm font-bold text-rose-400';
+                notesEl.textContent = `Almost no liquid passed through the puck (${stopReason}). Coarsen grind by +30–50µm, reduce dose, or tamp lighter.`;
+                cardEl.className = 'rounded-md p-3.5 bg-rose-950/25 border border-rose-500/40 transition-all';
+            } else if (state.channelingEvents > 0) {
+                emoji = '⚡';
+                shortVerdict = `Channeled (${state.channelingEvents}x)`;
+                badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+                titleEl.textContent = `Channeled Shot (${state.channelingEvents} fracture${state.channelingEvents > 1 ? 's' : ''} in ${postPiTime.toFixed(1)}s ${timeLabel})`;
+                titleEl.className = 'text-sm font-bold text-amber-300';
+                notesEl.textContent = 'Tasting Notes: Simultaneously sour and bitter with thin body. Fix: Enable WDT needle distribution, add a Puck Screen, or lower OPV pressure to 8–9 bar.';
+                cardEl.className = 'rounded-md p-3.5 bg-amber-950/25 border border-amber-500/40 transition-all';
+            } else if (ey < 17.5) {
+                emoji = '🍋';
+                shortVerdict = 'Under-Extracted';
+                badgeClass = 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30';
+                titleEl.textContent = `Under-Extracted (${ey.toFixed(1)}% EY • ${postPiTime.toFixed(1)}s ${timeLabel})`;
+                titleEl.className = 'text-sm font-bold text-yellow-300';
+                notesEl.textContent = 'Tasting Notes: Sharp sourness, salty finish, thin body. Fix: Grind finer (-15 to -25µm), increase PID temperature (+1.5°C), or extend target yield ratio.';
+                cardEl.className = 'rounded-md p-3.5 bg-yellow-950/25 border border-yellow-500/40 transition-all';
+            } else if (ey > 22.8) {
+                emoji = '🪵';
+                shortVerdict = 'Over-Extracted';
+                badgeClass = 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+                titleEl.textContent = `Over-Extracted (${ey.toFixed(1)}% EY • ${postPiTime.toFixed(1)}s ${timeLabel})`;
+                titleEl.className = 'text-sm font-bold text-orange-300';
+                notesEl.textContent = 'Tasting Notes: Dry astringency, hollow bitterness, smoky aftertaste. Fix: Grind coarser (+15 to +25µm), lower PID temperature (-1.5°C), or stop shot earlier.';
+                cardEl.className = 'rounded-md p-3.5 bg-orange-950/25 border border-orange-500/40 transition-all';
+            } else {
+                const preset = ratioPresets[state.targetRatio] || ratioPresets.classic;
+                const [minT, maxT] = preset.timeWindow;
+                const [minTds, maxTds] = preset.tdsRange;
+                const timed = state.profile !== 'manual';
+                const timeDev = !timed ? 0 : postPiTime < minT ? minT - postPiTime : Math.max(0, postPiTime - maxT);
+                const actualRatio = state.yieldGrams / state.doseGrams;
+                const ratioDev = Math.abs(actualRatio - preset.ratio) / preset.ratio;
+                const risk = calculateChannelingRisk(true) * 100;
+                const score = Math.max(0, Math.round(100
+                    - 8 * Math.max(0, 19 - ey, ey - 21.5)
+                    - 4 * Math.max(0, minTds - tds, tds - maxTds)
+                    - (timeDev <= 3 ? timeDev * 2 : 6 + (timeDev - 3) * 4)
+                    - Math.min(15, Math.max(0, ratioDev - 0.04) * 60)
+                    - risk * 0.15));
+                const windowText = `${minT}–${maxT}s`;
+                const timingNote = timeDev === 0 ? ''
+                    : ` Timing was ${timeDev.toFixed(1)}s ${postPiTime < minT ? 'under' : 'over'} the ${windowText} window for 1:${preset.ratio}.`;
+                const shotTiming = timed
+                    ? `${postPiTime.toFixed(1)}s post-PI extraction (${time.toFixed(1)}s total)`
+                    : `${time.toFixed(1)}s total`;
+
+                if (score >= 90) {
+                    emoji = '🏆';
+                    shortVerdict = 'God Shot';
+                    badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+                    titleEl.textContent = `God Shot! Balanced Extraction (${ey.toFixed(1)}% EY • ${postPiTime.toFixed(1)}s ${timeLabel} • score ${score})`;
+                    titleEl.className = 'text-sm font-bold text-emerald-400';
+                    notesEl.textContent = `Zero channeling & ${shotTiming}! Syrupy body (${tds.toFixed(1)}% TDS) with sweet caramel aromatics, bright fruit clarity, and rich tiger-striped crema.${timingNote}`;
+                    cardEl.className = 'rounded-md p-3.5 bg-emerald-950/25 border border-emerald-500/40 transition-all';
+                } else if (score >= 75) {
+                    emoji = '🥇';
+                    shortVerdict = 'Great Shot';
+                    badgeClass = 'bg-teal-500/15 text-teal-300 border-teal-500/40';
+                    titleEl.textContent = `Great Shot (${ey.toFixed(1)}% EY • ${postPiTime.toFixed(1)}s ${timeLabel} • score ${score})`;
+                    titleEl.className = 'text-sm font-bold text-teal-300';
+                    notesEl.textContent = `Clean, sweet and balanced (${tds.toFixed(1)}% TDS) — just shy of a God Shot.${timingNote} Fine-tune grind or yield to close the gap.`;
+                    cardEl.className = 'rounded-md p-3.5 bg-teal-950/25 border border-teal-500/40 transition-all';
+                } else if (timed && postPiTime < minT) {
+                    emoji = '⏩';
+                    shortVerdict = 'Too Fast';
+                    badgeClass = 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+                    titleEl.textContent = `Too Fast (${postPiTime.toFixed(1)}s post-PI • ${ey.toFixed(1)}% EY • score ${score})`;
+                    titleEl.className = 'text-sm font-bold text-sky-300';
+                    notesEl.textContent = `Post-preinfusion flow finished in ${postPiTime.toFixed(1)}s (target: ${windowText}). Body is lighter—grind slightly finer (-10 to -15µm) to land inside the window.`;
+                    cardEl.className = 'rounded-md p-3.5 bg-sky-950/25 border border-sky-500/40 transition-all';
+                } else if (timed && postPiTime > maxT) {
+                    emoji = '🐢';
+                    shortVerdict = 'Too Slow';
+                    badgeClass = 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+                    titleEl.textContent = `Too Slow (${postPiTime.toFixed(1)}s post-PI • ${ey.toFixed(1)}% EY • score ${score})`;
+                    titleEl.className = 'text-sm font-bold text-purple-300';
+                    notesEl.textContent = `Post-preinfusion flow dragged out to ${postPiTime.toFixed(1)}s (target: ${windowText}). Coarsen grind slightly (+10 to +15µm) to keep the shot lively inside the window.`;
+                    cardEl.className = 'rounded-md p-3.5 bg-purple-950/25 border border-purple-500/40 transition-all';
+                } else {
+                    emoji = '☕';
+                    shortVerdict = 'Decent';
+                    badgeClass = 'bg-stone-500/15 text-stone-300 border-stone-500/30';
+                    titleEl.textContent = `Decent Shot (${ey.toFixed(1)}% EY • ${postPiTime.toFixed(1)}s ${timeLabel} • score ${score})`;
+                    titleEl.className = 'text-sm font-bold text-stone-300';
+                    notesEl.textContent = `Drinkable but off-target: ${tds.toFixed(1)}% TDS (goal ${minTds}–${maxTds}%) at 1:${actualRatio.toFixed(1)} (goal 1:${preset.ratio}). Adjust yield or grind toward the ${state.targetRatio} profile.`;
+                    cardEl.className = 'rounded-md p-3.5 bg-stone-900/50 border border-stone-500/40 transition-all';
+                }
+            }
+            emojiEl.textContent = emoji;
+
+            // Log shot into recent history
+            logShotToHistory({
+                bean: state.bean,
+                beanShort: beanProperties[state.bean].shortName,
+                restDays: state.restDays,
+                grindMicrons: state.grindMicrons,
+                doseGrams: state.doseGrams,
+                tampKg: state.tampKg,
+                prep: { ...state.prep },
+                tempC: state.tempC,
+                peakBar: state.peakBar,
+                preinfusionSec: state.preinfusionSec,
+                preinfusionBar: state.preinfusionBar,
+                profile: state.profile,
+                manualStartingBar: state.manualStartingBar,
+                manualPeakBar: state.manualPeakBar,
+                targetRatio: state.targetRatio,
+                targetYield: state.targetYield,
+                totalTime: time,
+                postPiTime: postPiTime,
+                yieldGrams: state.yieldGrams,
+                ratio: (state.yieldGrams / state.doseGrams).toFixed(1),
+                ey: ey,
+                tds: tds,
+                channelRiskPct: Math.round(calculateChannelingRisk(true) * 100),
+                channelingEvents: state.channelingEvents,
+                emoji: emoji,
+                shortVerdict: shortVerdict,
+                badgeClass: badgeClass
+            });
+        }
+
+        function logShotToHistory(shotRecord) {
+            shotRecord.id = state.shotHistory.length + 1;
+            state.shotHistory.unshift(shotRecord);
+            renderShotHistory();
+        }
+
+        function renderShotHistory() {
+            const tbody = document.getElementById('shotHistoryBody');
+            const countBadge = document.getElementById('historyCountBadge');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+
+            const count = state.shotHistory.length;
+            countBadge.textContent = `${count} Shot${count === 1 ? '' : 's'}`;
+
+            if (count === 0) {
+                clearBtn.classList.add('hidden');
+                tbody.innerHTML = `
+                    <div id="emptyHistoryRow" class="py-6 px-4 text-center text-stone-500 text-xs">
+                        No shots pulled yet. Engage the brew paddle to log your first extraction!
+                    </div>`;
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            const profileShortMap = {
+                flat: 'Flat',
+                lever: 'Lever',
+                blooming: 'Bloom',
+                turbo: 'Turbo',
+                manual: 'Manual'
+            };
+
+            tbody.innerHTML = state.shotHistory.map((s, idx) => {
+                const prepTags = [
+                    s.prep.wdt ? 'WDT' : null,
+                    s.prep.rdt ? 'RDT' : null,
+                    s.prep.screen ? 'Scrn' : null
+                ].filter(Boolean).join('+') || 'None';
+
+                return `
+                    <div class="p-3 hover:bg-stone-900/50 transition space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="mono text-stone-400 font-semibold">#${s.id}</span>
+                                <span class="font-medium text-stone-200 truncate">${s.beanShort} <span class="text-stone-500 text-[11px]">(${s.restDays}d)</span></span>
+                            </div>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap ${s.badgeClass}">
+                                <span>${s.emoji}</span>
+                                <span>${s.shortVerdict}</span>
+                            </span>
+                        </div>
+                        <div class="text-[10px] mono text-stone-400">${prepTags} • ${s.tampKg}kg • <span class="text-amber-400 font-semibold">${s.grindMicrons}µm</span> • ${s.doseGrams.toFixed(1)}g in</div>
+                        <div class="text-[10px] mono">
+                            <span class="text-stone-200">${s.tempC.toFixed(1)}°C • ${s.peakBar.toFixed(1)}b</span>
+                            <span class="text-sky-400">• ${s.profile === 'manual' ? `Manual • start ${s.manualStartingBar.toFixed(1)}b • peak ${s.manualPeakBar.toFixed(1)}b` : `${profileShortMap[s.profile]} • PI ${s.preinfusionSec}s@${s.preinfusionBar.toFixed(1)}b`}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 mono">
+                            <div>
+                                <div class="text-stone-100 font-semibold">${s.totalTime.toFixed(1)}s ${s.profile === 'manual' ? '' : `<span class="text-[10px] text-stone-400">(${s.postPiTime.toFixed(1)}s)</span>`}</div>
+                                <div class="text-[10px] text-emerald-400">${s.yieldGrams.toFixed(1)}g (1:${s.ratio})</div>
+                            </div>
+                            <div>
+                                <div class="text-amber-300 font-semibold">${s.ey.toFixed(1)}% EY</div>
+                                <div class="text-[10px] text-sky-300">${s.tds.toFixed(1)}% TDS</div>
+                            </div>
+                            <div class="text-right">
+                                <button type="button" data-shot-setting ${state.isBrewing ? 'disabled' : ''} onclick="loadShotPreset(${idx})" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-amber-500/20 text-stone-300 hover:text-amber-300 border border-stone-700 hover:border-amber-500/40 text-[11px] font-medium transition" title="Load these settings back into the machine">
+                                    Load
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-[10px] mono text-stone-500">Risk ${s.channelRiskPct ?? '--'}% • ${s.channelingEvents ?? 0} frac</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function loadShotPreset(index) {
+            if (state.isBrewing) {
+                showToast('Stop current shot before loading a preset');
+                return;
+            }
+            const s = state.shotHistory[index];
+            if (!s) return;
+
+            state.bean = s.bean;
+            state.restDays = s.restDays;
+            state.grindMicrons = s.grindMicrons;
+            state.doseGrams = s.doseGrams;
+            state.tampKg = s.tampKg;
+            state.prep = { ...s.prep };
+            state.tempC = s.tempC;
+            state.peakBar = s.peakBar;
+            state.preinfusionSec = s.preinfusionSec;
+            state.preinfusionBar = s.preinfusionBar;
+            state.profile = s.profile;
+            state.manualPressureBar = s.manualStartingBar;
+            state.targetRatio = ratioPresets[s.targetRatio] ? s.targetRatio : 'classic';
+            state.targetYield = s.targetYield;
+
+            // Sync DOM inputs
+            document.getElementById('restSlider').value = s.restDays;
+            document.getElementById('grindSlider').value = s.grindMicrons;
+            document.getElementById('tampSlider').value = s.tampKg;
+            document.getElementById('doseDisplay').textContent = `${s.doseGrams.toFixed(1)}g`;
+            document.getElementById('tempSlider').value = s.tempC;
+            document.getElementById('pressureSlider').value = s.peakBar;
+            document.getElementById('preinfusionSlider').value = s.preinfusionSec;
+            document.getElementById('preinfusionBarBtn').textContent = `${s.preinfusionBar.toFixed(1)} BAR`;
+            document.getElementById('profileSelect').value = s.profile;
+            document.getElementById('targetRatioSelect').value = state.targetRatio;
+            document.getElementById('targetYieldDisplay').textContent = `${s.targetYield}g`;
+            document.getElementById('autoStopLabel').textContent = `${s.targetYield}g`;
+
+            ['light', 'medium', 'dark'].forEach(b => {
+                const btn = document.getElementById(`bean-${b}`);
+                btn.className = b === s.bean
+                    ? 'bean-btn p-2.5 rounded-md border-2 border-amber-500 bg-amber-500/10 text-left transition'
+                    : 'bean-btn p-2.5 rounded-md border border-stone-700 bg-stone-900/80 hover:border-amber-500/60 text-left transition';
+            });
+
+            ['wdt', 'rdt', 'screen'].forEach(tool => {
+                const btn = document.getElementById(`tool-${tool}`);
+                const status = document.getElementById(`${tool}-status`);
+                if (state.prep[tool]) {
+                    btn.className = 'p-2 rounded-md border border-amber-500/60 bg-amber-500/15 text-center transition';
+                    btn.querySelector('div').className = 'text-xs font-semibold text-amber-300';
+                    status.textContent = 'DONE';
+                    status.className = 'text-[10px] text-stone-300';
+                } else {
+                    btn.className = 'p-2 rounded-md border border-stone-700 bg-stone-900/70 hover:border-stone-500 text-center transition';
+                    btn.querySelector('div').className = 'text-xs font-semibold text-stone-300';
+                    status.textContent = 'OFF';
+                    status.className = 'text-[10px] text-stone-500';
+                }
+            });
+
+            updatePrep();
+            updateMachine();
+            drawBrewStage();
+            showToast(`Loaded Shot #${s.id} parameters`);
+        }
+
+        function clearShotHistory() {
+            state.shotHistory = [];
+            renderShotHistory();
+            showToast('Shot history cleared');
+        }
+
+        // ==========================================
+        // 5. WEB AUDIO SYNTHESIZED VIBRATION PUMP
+        // ==========================================
+        async function toggleAudio() {
+            if (!state.soundEnabled) {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContext) throw new Error('Web Audio is not supported');
+                    if (!state.audioContext) state.audioContext = new AudioContext();
+                    await state.audioContext.resume();
+                    if (state.audioContext.state !== 'running') {
+                        throw new Error(`Audio context is ${state.audioContext.state}`);
+                    }
+                    state.soundEnabled = true;
+                    document.getElementById('soundIcon').textContent = '🔊';
+                    if (state.isBrewing) startPumpAudio();
+                    if (state.soundEnabled) showToast('Rotary/Vibration pump sound enabled');
+                } catch (e) {
+                    console.error('Unable to enable pump audio:', e);
+                    showToast('Unable to enable audio; check browser audio permissions');
+                }
+            } else {
+                state.soundEnabled = false;
+                document.getElementById('soundIcon').textContent = '🔇';
+                stopPumpAudio();
+            }
+        }
+
+        function startPumpAudio() {
+            if (!state.soundEnabled || state.pumpSynth) return;
+            try {
+                const context = state.audioContext;
+                const oscillator = context.createOscillator();
+                const filter = context.createBiquadFilter();
+                const gain = context.createGain();
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.value = 65;
+                filter.type = 'lowpass';
+                filter.frequency.value = 450;
+                gain.gain.value = 0.06;
+                oscillator.connect(filter);
+                filter.connect(gain);
+                gain.connect(context.destination);
+                oscillator.start();
+                state.pumpSynth = oscillator;
+                state.pumpFilter = filter;
+                state.pumpGain = gain;
+            } catch (e) {
+                state.soundEnabled = false;
+                document.getElementById('soundIcon').textContent = '🔇';
+                console.error('Unable to start pump audio:', e);
+                showToast('Unable to start pump audio');
+            }
+        }
+
+        function updatePumpAudio(bar) {
+            if (!state.pumpSynth) return;
+            // Pitch drops slightly as pump works harder under high pressure
+            const freq = Math.max(45, 70 - bar * 1.4);
+            state.pumpSynth.frequency.setTargetAtTime(freq, state.audioContext.currentTime, 0.1);
+            const gain = bar > 0.2 ? 0.06 + Math.min(0.04, bar * 0.004) : 0.035;
+            state.pumpGain.gain.setTargetAtTime(gain, state.audioContext.currentTime, 0.1);
+        }
+
+        function stopPumpAudio() {
+            if (state.pumpSynth) {
+                state.pumpSynth.stop();
+                state.pumpSynth.disconnect();
+                state.pumpSynth = null;
+            }
+            if (state.pumpFilter) {
+                state.pumpFilter.disconnect();
+                state.pumpFilter = null;
+            }
+            if (state.pumpGain) {
+                state.pumpGain.disconnect();
+                state.pumpGain = null;
+            }
+        }
+
+        // ==========================================
+        // 6. RESPONSIVE HTML5 CANVASES (GRIND, PUCK, PORTAFILTER, TELEMETRY)
+        // ==========================================
+        function resizeCanvas(canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+                canvas.width = Math.floor(rect.width * dpr);
+                canvas.height = Math.floor(rect.height * dpr);
+            }
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, w: rect.width, h: rect.height };
+        }
+
+        function drawGrindParticles() {
+            const canvas = document.getElementById('grindCanvas');
+            const { ctx, w, h } = resizeCanvas(canvas);
+            ctx.clearRect(0, 0, w, h);
+
+            const bean = beanProperties[state.bean];
+            const radius = 1.2 + ((state.grindMicrons - 150) / 300) * 3.8;
+            const count = Math.floor(140 - ((state.grindMicrons - 150) / 300) * 85);
+
+            // Deterministic pseudo-random layout for clean visual feedback
+            for (let i = 0; i < count; i++) {
+                const px = ((i * 73) % 97) / 97 * (w - 12) + 6;
+                const py = ((i * 41 + 17) % 89) / 89 * (h - 12) + 6;
+                ctx.beginPath();
+                ctx.arc(px, py, radius * (0.8 + (i % 3) * 0.15), 0, Math.PI * 2);
+                ctx.fillStyle = i % 4 === 0 ? bean.cremaColor : bean.color;
+                ctx.fill();
+            }
+        }
+
+        function drawPuckCrossSection() {
+            const canvas = document.getElementById('puckCanvas');
+            const { ctx, w, h } = resizeCanvas(canvas);
+            ctx.clearRect(0, 0, w, h);
+
+            // Precision Basket Outline
+            const bx = w * 0.14;
+            const bw = w * 0.72;
+            const by = h * 0.18;
+            const bh = h * 0.68;
+
+            ctx.strokeStyle = '#78716c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx - 5, by);
+            ctx.lineTo(bx + 3, by);
+            ctx.lineTo(bx + 6, by + bh);
+            ctx.lineTo(bx + bw - 6, by + bh);
+            ctx.lineTo(bx + bw - 3, by);
+            ctx.lineTo(bx + bw + 5, by);
+            ctx.stroke();
+
+            // Puck thickness scales with dose; compression scales with tamp force
+            const doseRatio = (state.doseGrams - 14) / 8; // 0 to 1
+            const compressRatio = (state.tampKg - 5) / 20; // 0 to 1
+            const puckHeight = bh * (0.52 + doseRatio * 0.34 - compressRatio * 0.10);
+            const puckY = by + bh - puckHeight - 2;
+
+            ctx.fillStyle = beanProperties[state.bean].color;
+            ctx.fillRect(bx + 5, puckY, bw - 10, puckHeight);
+
+            // Visual weak-spot fissures based on puck prep & tamp quality
+            const risk = calculateChannelingRisk();
+            if (!state.prep.wdt || state.tampKg < 11) {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([2, 2]);
+                ctx.beginPath();
+                ctx.moveTo(bx + bw * 0.32, puckY + 2);
+                ctx.lineTo(bx + bw * 0.38, puckY + puckHeight - 2);
+                if (risk > 0.25) {
+                    ctx.moveTo(bx + bw * 0.70, puckY + 2);
+                    ctx.lineTo(bx + bw * 0.64, puckY + puckHeight - 2);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            if (!state.prep.wdt) {
+                ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                ctx.beginPath();
+                ctx.arc(bx + bw * 0.35, puckY + puckHeight * 0.5, 4, 0, Math.PI * 2);
+                ctx.arc(bx + bw * 0.68, puckY + puckHeight * 0.6, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (state.prep.screen) {
+                ctx.fillStyle = '#a8a29e';
+                ctx.fillRect(bx + 5, puckY - 3, bw - 10, 2.5);
+            }
+        }
+
+        function getBlondingFactor() {
+            if (state.yieldGrams < state.doseGrams * 0.65 || state.flowRateGs <= 0.12) return 0;
+            return Math.max(0, Math.min(1, (0.10 - state.streamTds) / 0.06));
+        }
+
+        function drawBrewStage() {
+            const canvas = document.getElementById('brewCanvas');
+            const { ctx, w, h } = resizeCanvas(canvas);
+            ctx.clearRect(0, 0, w, h);
+            const lightUi = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains('light'));
+            const glassRGB = lightUi ? '90, 70, 50' : '231, 229, 228';
+
+            const cx = w * 0.5;
+            const bean = beanProperties[state.bean];
+            const tNow = performance.now() / 1000;
+            const steel = (x0, x1, dark = '#3f3b38', mid = '#e7e5e4') => {
+                const g = ctx.createLinearGradient(x0, 0, x1, 0);
+                g.addColorStop(0, dark);
+                g.addColorStop(0.22, mid);
+                g.addColorStop(0.5, '#a8a29e');
+                g.addColorStop(0.8, '#d6d3d1');
+                g.addColorStop(1, dark);
+                return g;
+            };
+
+            // 1. Group head: brushed-steel body, shower plate and rubber gasket
+            ctx.fillStyle = steel(cx - 62, cx + 62);
+            ctx.beginPath();
+            ctx.roundRect(cx - 62, 0, 124, 22, [0, 0, 8, 8]);
+            ctx.fill();
+            ctx.fillStyle = steel(cx - 50, cx + 50, '#292524', '#a8a29e');
+            ctx.beginPath();
+            ctx.roundRect(cx - 50, 20, 100, 10, 3);
+            ctx.fill();
+            ctx.fillStyle = '#0c0a09';
+            ctx.fillRect(cx - 47, 29, 94, 4);
+
+            // 2. Portafilter: locking ears, bottomless basket and handle
+            const rimY = 33;
+            const basketBottom = 66;
+            const rimHalf = 46;
+            const baseHalf = 36;
+
+            // Handle with a slight taper and wood-grain highlight
+            const handleLen = w * 0.36;
+            const handleGrad = ctx.createLinearGradient(0, rimY + 2, 0, rimY + 16);
+            handleGrad.addColorStop(0, '#57534e');
+            handleGrad.addColorStop(0.35, '#292524');
+            handleGrad.addColorStop(1, '#0c0a09');
+            ctx.fillStyle = handleGrad;
+            ctx.beginPath();
+            ctx.moveTo(cx + rimHalf - 4, rimY + 2);
+            ctx.lineTo(cx + rimHalf + handleLen, rimY + 4);
+            ctx.quadraticCurveTo(cx + rimHalf + handleLen + 12, rimY + 10, cx + rimHalf + handleLen, rimY + 17);
+            ctx.lineTo(cx + rimHalf - 4, rimY + 14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.fillRect(cx + rimHalf + 12, rimY + 5, handleLen - 14, 2);
+
+            // Rim ring + ears
+            ctx.fillStyle = steel(cx - rimHalf - 8, cx + rimHalf + 8);
+            ctx.beginPath();
+            ctx.roundRect(cx - rimHalf - 8, rimY - 2, rimHalf * 2 + 16, 6, 3);
+            ctx.fill();
+            ctx.fillStyle = steel(cx - rimHalf, cx + rimHalf);
+            ctx.beginPath();
+            ctx.roundRect(cx - rimHalf, rimY + 3, rimHalf * 2, 7, 2);
+            ctx.fill();
+
+            // Tapered basket wall
+            const wallGrad = steel(cx - rimHalf, cx + rimHalf, '#44403c', '#f5f5f4');
+            ctx.fillStyle = wallGrad;
+            ctx.beginPath();
+            ctx.moveTo(cx - rimHalf + 2, rimY + 9);
+            ctx.lineTo(cx + rimHalf - 2, rimY + 9);
+            ctx.lineTo(cx + baseHalf, basketBottom - 4);
+            ctx.lineTo(cx - baseHalf, basketBottom - 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Perforated base seen slightly from below
+            ctx.fillStyle = '#78716c';
+            ctx.beginPath();
+            ctx.ellipse(cx, basketBottom - 4, baseHalf, 3.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            const holeCols = 9;
+            const holeXs = [];
+            for (let i = 0; i < holeCols; i++) {
+                const hx = cx + (i - (holeCols - 1) / 2) * ((baseHalf * 2 - 8) / (holeCols - 1));
+                holeXs.push(hx);
+                ctx.fillStyle = '#1c1917';
+                ctx.beginPath();
+                ctx.ellipse(hx, basketBottom - 4 + ((i % 2) - 0.5) * 1.1, 1.1, 0.7, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Glass cup geometry
+            const cupTop = h - 74;
+            const cupBottom = h - 12;
+            const cupW = 84;
+            const cupH = cupBottom - cupTop;
+            const inset = 7;
+            const fillRatio = Math.min(1, state.yieldGrams / Math.max(37, state.targetYield));
+            const liquidTop = cupBottom - 3 - fillRatio * (cupH - 10);
+            const wallAt = (y) => {
+                const k = (y - cupTop) / cupH;
+                return cupW / 2 - inset * k;
+            };
+            const streamStartY = basketBottom - 2;
+            const flow = state.flowRateGs;
+            const surfaceY = state.yieldGrams > 0.2 ? liquidTop : cupBottom - 3;
+
+            // 3. Liquid flow: beading on holes -> converging jets -> single laminar stream
+            if (state.isBrewing && state.puckSaturation > 0.72) {
+                const blondingFactor = getBlondingFactor();
+                const blend = (from, to, a = 1) => `rgba(${from.map((v, i) =>
+                    Math.round(v + (to[i] - v) * blondingFactor)).join(',')},${a})`;
+                const beadProgress = Math.min(1, Math.max(0, (state.puckSaturation - 0.72) / 0.24));
+                // Visual onset: first beads, then separate drops, then a stream that grows downward
+                const onset = Math.min(1, state.yieldGrams / 3.5);
+                const dripping = onset < 0.45 || flow <= 0.12;
+
+                // Beads swelling and detaching from individual holes
+                if (flow <= 0.6 || onset < 1) {
+                    holeXs.forEach((hx, i) => {
+                        const phase = (tNow * (0.6 + flow * 2) + i * 0.37) % 1;
+                        const size = (1.3 + beadProgress * 1.8) * (0.4 + phase * 0.6);
+                        const dropY = streamStartY + 2 + (phase > 0.85 ? (phase - 0.85) * 120 : 0);
+                        ctx.fillStyle = blend([59, 21, 6], [146, 64, 14]);
+                        ctx.beginPath();
+                        ctx.ellipse(hx, dropY + size * 0.6, size * 0.8, size * 1.1, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                if (!dripping) {
+                    const growth = Math.min(1, (onset - 0.45) / 0.55);
+                    const merge = Math.min(1, flow / 1.2);
+                    const neckW = Math.min(9, 1.6 + flow * 2.2) * (0.5 + 0.5 * growth);
+                    const sway = Math.sin(tNow * 5.5) * Math.min(1.8, flow * 0.6);
+                    const mergeY = streamStartY + 12 + (1 - merge) * 10;
+                    const endY = mergeY + growth * (surfaceY - mergeY);
+                    const grad = ctx.createLinearGradient(0, streamStartY, 0, Math.max(endY, streamStartY + 1));
+                    grad.addColorStop(0, blend([69, 26, 3], [160, 80, 12]));
+                    grad.addColorStop(0.4, blend([120, 53, 15], [217, 119, 6]));
+                    grad.addColorStop(1, blend([180, 83, 9], [251, 191, 36]));
+
+                    // Individual jets converging towards the center
+                    ctx.strokeStyle = grad;
+                    holeXs.forEach((hx, i) => {
+                        const jetW = Math.max(0.8, neckW * 0.28 * (0.6 + 0.4 * Math.sin(tNow * 7 + i)));
+                        ctx.lineWidth = jetW;
+                        ctx.beginPath();
+                        ctx.moveTo(hx, streamStartY);
+                        ctx.bezierCurveTo(hx, streamStartY + 5, cx + sway * 0.3, mergeY - 4, cx + sway * 0.5, mergeY + 4);
+                        ctx.stroke();
+                    });
+
+                    // Merged stream: tapers as gravity stretches it, with a surface ripple
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - neckW * 0.9 + sway * 0.3, mergeY);
+                    const steps = 12;
+                    for (let s = 0; s <= steps; s++) {
+                        const k = s / steps;
+                        const y = mergeY + k * (endY - mergeY);
+                        const wobble = Math.sin(tNow * 9 - k * 7) * 0.35 * neckW * 0.12;
+                        const half = neckW * (0.9 - 0.45 * k) / 2 + wobble;
+                        ctx.lineTo(cx + sway * (0.3 + k * 0.7) - half, y);
+                    }
+                    for (let s = steps; s >= 0; s--) {
+                        const k = s / steps;
+                        const y = mergeY + k * (endY - mergeY);
+                        const wobble = Math.sin(tNow * 9 - k * 7) * 0.35 * neckW * 0.12;
+                        const half = neckW * (0.9 - 0.45 * k) / 2 + wobble;
+                        ctx.lineTo(cx + sway * (0.3 + k * 0.7) + half, y);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Glossy highlight and tiger-stripe flecks travelling down the stream
+                    ctx.strokeStyle = blondingFactor > 0.5 ? 'rgba(254, 243, 199, 0.5)' : 'rgba(253, 224, 71, 0.35)';
+                    ctx.lineWidth = 0.9;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - neckW * 0.15 + sway * 0.3, mergeY + 2);
+                    ctx.lineTo(cx - neckW * 0.1 + sway, endY);
+                    ctx.stroke();
+                    for (let f = 0; f < 5; f++) {
+                        const k = ((tNow * 0.9 + f / 5) % 1);
+                        const y = mergeY + k * (endY - mergeY);
+                        ctx.fillStyle = 'rgba(28, 10, 4, 0.55)';
+                        ctx.fillRect(cx + sway * (0.3 + k * 0.7) - neckW * 0.3, y, neckW * 0.6, 1.2);
+                    }
+
+                    // Impact: ripple rings + splash droplets on the crema surface
+                    if (growth >= 1) {
+                        for (let r = 0; r < 2; r++) {
+                            const rp = (tNow * 1.6 + r * 0.5) % 1;
+                            ctx.strokeStyle = `rgba(253, 224, 71, ${0.5 * (1 - rp)})`;
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.ellipse(cx + sway, surfaceY + 1, neckW * 0.8 + rp * 14, 1.5 + rp * 2.2, 0, 0, Math.PI * 2);
+                            ctx.stroke();
+                        }
+                        ctx.fillStyle = 'rgba(217, 119, 6, 0.8)';
+                        for (let d = 0; d < 3; d++) {
+                            const dp = (tNow * 2.4 + d * 0.33) % 1;
+                            const dir = d - 1;
+                            ctx.beginPath();
+                            ctx.arc(cx + sway + dir * dp * 9, surfaceY - Math.sin(dp * Math.PI) * 5, 0.9, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                } else {
+                    // First drops: fat beads detach from the holes and fall into the cup
+                    const dropCount = 4;
+                    for (let d = 0; d < dropCount; d++) {
+                        const period = 1.1 + (d % 2) * 0.35 - Math.min(0.5, onset * 0.9);
+                        const k = ((tNow + d * 0.41) / period) % 1;
+                        const hx = holeXs[(d * 3 + 2) % holeXs.length] + (cx - holeXs[(d * 3 + 2) % holeXs.length]) * Math.min(0.8, k * 0.8);
+                        const fallY = streamStartY + 4 + k * k * (surfaceY - streamStartY - 6);
+                        const stretch = 1 + k * 1.2;
+                        ctx.fillStyle = blend([69, 26, 3], [146, 64, 14]);
+                        ctx.beginPath();
+                        ctx.ellipse(hx, fallY, 1.7, 2.1 * stretch, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = 'rgba(253, 224, 71, 0.5)';
+                        ctx.fillRect(hx - 0.8, fallY - 1, 0.7, 1.2);
+                        if (k > 0.92) {
+                            ctx.strokeStyle = 'rgba(217, 119, 6, 0.6)';
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.ellipse(cx, surfaceY + 1, 3 + (k - 0.92) * 90, 1.2, 0, 0, Math.PI * 2);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // Channeling: a hot side jet spurting from a single hole, visible spray
+                if (state.channelingEvents > 0) {
+                    const jx = holeXs[holeXs.length - 2];
+                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.moveTo(jx, streamStartY);
+                    ctx.quadraticCurveTo(jx + 20, streamStartY + 22, jx + 8, Math.min(surfaceY, cupTop + 20));
+                    ctx.stroke();
+                    for (let d = 0; d < 6; d++) {
+                        const prog = (tNow * 3.2 + d / 6) % 1;
+                        ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+                        ctx.beginPath();
+                        ctx.arc(jx + Math.sin(prog * Math.PI) * 14 + d - 2, streamStartY + 4 + prog * (surfaceY - streamStartY - 8), 1.1, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // 4. Cup contents: dark espresso body, gradient crema with bubbles
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(cx - cupW / 2 + 1, cupTop);
+            ctx.lineTo(cx - cupW / 2 + inset, cupBottom - 2);
+            ctx.lineTo(cx + cupW / 2 - inset, cupBottom - 2);
+            ctx.lineTo(cx + cupW / 2 - 1, cupTop);
+            ctx.closePath();
+            ctx.clip();
+            if (state.yieldGrams > 0.2) {
+                const totalLiquidH = cupBottom - liquidTop;
+                const cremaThick = Math.min(totalLiquidH * 0.4, (4 + bean.cremaFactor * 8) * (state.restDays < 25 ? 1 : 0.55));
+                const bodyGrad = ctx.createLinearGradient(0, liquidTop, 0, cupBottom);
+                bodyGrad.addColorStop(0, '#3b1707');
+                bodyGrad.addColorStop(1, '#120603');
+                ctx.fillStyle = bodyGrad;
+                ctx.fillRect(cx - cupW, liquidTop, cupW * 2, totalLiquidH);
+
+                const cremaGrad = ctx.createLinearGradient(0, liquidTop, 0, liquidTop + cremaThick);
+                cremaGrad.addColorStop(0, '#e9a23b');
+                cremaGrad.addColorStop(0.6, '#a8590f');
+                cremaGrad.addColorStop(1, 'rgba(92, 40, 8, 0)');
+                ctx.fillStyle = cremaGrad;
+                ctx.fillRect(cx - cupW, liquidTop, cupW * 2, cremaThick);
+
+                // Surface ellipse gives the cup depth
+                ctx.fillStyle = '#c47a1e';
+                ctx.beginPath();
+                ctx.ellipse(cx, liquidTop, wallAt(liquidTop) - 1, 2.6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(254, 215, 130, 0.35)';
+                for (let b = 0; b < 9; b++) {
+                    const bx = cx + Math.sin(b * 2.3) * (wallAt(liquidTop) - 8);
+                    ctx.beginPath();
+                    ctx.arc(bx, liquidTop + Math.cos(b * 1.7) * 1.2, 0.9 + (b % 3) * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+
+            // 5. Glass walls: translucent body, bright edge, base and scale marks
+            const glass = ctx.createLinearGradient(cx - cupW / 2, 0, cx + cupW / 2, 0);
+            glass.addColorStop(0, `rgba(${glassRGB}, 0.22)`);
+            glass.addColorStop(0.15, `rgba(${glassRGB}, 0.05)`);
+            glass.addColorStop(0.85, `rgba(${glassRGB}, 0.05)`);
+            glass.addColorStop(1, `rgba(${glassRGB}, 0.22)`);
+            ctx.fillStyle = glass;
+            ctx.beginPath();
+            ctx.moveTo(cx - cupW / 2, cupTop);
+            ctx.lineTo(cx - cupW / 2 + inset, cupBottom);
+            ctx.lineTo(cx + cupW / 2 - inset, cupBottom);
+            ctx.lineTo(cx + cupW / 2, cupTop);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = `rgba(${glassRGB}, 0.6)`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(cx - cupW / 2, cupTop);
+            ctx.lineTo(cx - cupW / 2 + inset, cupBottom);
+            ctx.lineTo(cx + cupW / 2 - inset, cupBottom);
+            ctx.lineTo(cx + cupW / 2, cupTop);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(cx, cupTop, cupW / 2, 3, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(${glassRGB}, 0.28)`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cx - cupW / 2 + 6, cupTop + 6);
+            ctx.lineTo(cx - cupW / 2 + inset + 4, cupBottom - 8);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(${glassRGB}, 0.4)`;
+            [0.25, 0.5, 0.75].forEach(k => {
+                const y = cupBottom - k * (cupH - 10);
+                ctx.fillRect(cx + wallAt(y) - 8, y, 6, 1);
+            });
+
+            // Drip tray shadow under the cup
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cupBottom + 3, cupW / 2 - 6, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawTelemetryGraph() {
+            const canvas = document.getElementById('telemetryCanvas');
+            const { ctx, w, h } = resizeCanvas(canvas);
+            ctx.clearRect(0, 0, w, h);
+
+            const padL = 26, padR = 26, padT = 10, padB = 20;
+            const gw = w - padL - padR;
+            const gh = h - padT - padB;
+
+            // Grid lines (0, 3, 6, 9, 12 bar)
+            const lightUi = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains('light'));
+            ctx.strokeStyle = lightUi ? 'rgba(60,45,30,0.12)' : 'rgba(255,255,255,0.06)';
+            ctx.lineWidth = 1;
+            ctx.font = '10px Manrope';
+            ctx.fillStyle = lightUi ? '#857d70' : '#71717a';
+
+            for (let b = 0; b <= 12; b += 3) {
+                const y = padT + gh - (b / 12) * gh;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(padL + gw, y);
+                ctx.stroke();
+                ctx.fillText(b.toString(), 4, y + 3);
+                ctx.fillText((b * 5).toString(), padL + gw + 5, y + 3); // Right axis: Yield up to 60g
+            }
+
+            const maxTime = Math.max(30, Math.ceil(state.elapsedSec / 5) * 5);
+            for (let t = 0; t <= maxTime; t += 5) {
+                const x = padL + (t / maxTime) * gw;
+                ctx.fillText(`${t}s`, x - 6, h - 4);
+            }
+
+            if (state.telemetry.length < 2) return;
+
+            const plotLine = (getVal, maxVal, color, width = 2) => {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.beginPath();
+                state.telemetry.forEach((pt, idx) => {
+                    const x = padL + (pt.t / maxTime) * gw;
+                    const y = padT + gh - (Math.min(maxVal, getVal(pt)) / maxVal) * gh;
+                    if (idx === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+            };
+
+            // Plot Yield (0-60g), Flow (scaled x3 so 4g/s = full height), and Pressure (0-12 bar)
+            plotLine(pt => pt.w, 60, '#10b981', 1.8);
+            plotLine(pt => pt.f * 3, 12, '#38bdf8', 2.0);
+            plotLine(pt => pt.p, 12, '#f59e0b', 2.4);
+
+            // Plot Channeling Fracture Markers (⚡) directly on the telemetry graph
+            if (state.channelMarkers && state.channelMarkers.length > 0) {
+                state.channelMarkers.forEach(m => {
+                    const x = padL + (m.t / maxTime) * gw;
+                    const y = padT + gh - (Math.min(12, m.f * 3) / 12) * gh;
+
+                    // Vertical fracture line
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+                    ctx.setLineDash([3, 3]);
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(x, padT);
+                    ctx.lineTo(x, padT + gh);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Glowing rose/amber fracture dot + label
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffe4e6';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fda4af';
+                    ctx.font = 'bold 9px Manrope';
+                    ctx.fillText(`⚡${m.num}`, Math.min(padL + gw - 18, x + 4), Math.max(padT + 10, y - 5));
+                    ctx.restore();
+                });
+            }
+        }
+
+        // ==========================================
+        // 7. INITIALIZATION & RESET
+        // ==========================================
+        function resetAllDefaults() {
+            if (state.isBrewing) stopBrew('Reset');
+            state.bean = 'medium';
+            state.restDays = 12;
+            state.grindMicrons = 260;
+            state.doseGrams = 18.5;
+            state.tampKg = 15;
+            state.prep = { wdt: true, rdt: false, screen: false };
+            state.tempC = 93.0;
+            state.peakBar = 9.0;
+            state.preinfusionSec = 5;
+            state.preinfusionBar = 2.5;
+            state.profile = 'flat';
+            state.manualPressureBar = 0;
+            state.manualStartingBar = 0;
+            state.manualPeakBar = 0;
+            state.manualPreinfusionExposureSec = 0;
+            state.manualHighPressureStarted = false;
+            state.targetRatio = 'classic';
+            state.targetYield = 37;
+            state.elapsedSec = 0;
+            state.currentBar = 0;
+            state.channelingEvents = 0;
+            resetExtractionMasses();
+            state.channelMarkers = [];
+            state.telemetry = [];
+            state.drops = [];
+
+            document.getElementById('restSlider').value = 12;
+            document.getElementById('grindSlider').value = 260;
+            document.getElementById('tampSlider').value = 15;
+            document.getElementById('doseDisplay').textContent = '18.5g';
+            document.getElementById('tempSlider').value = 93;
+            document.getElementById('pressureSlider').value = 9.0;
+            document.getElementById('preinfusionSlider').value = 5;
+            document.getElementById('preinfusionBarBtn').textContent = '2.5 BAR';
+            document.getElementById('profileSelect').value = 'flat';
+            document.getElementById('targetRatioSelect').value = 'classic';
+            document.getElementById('targetYieldDisplay').textContent = '37g';
+            document.getElementById('autoStopLabel').textContent = '37g';
+
+            ['wdt', 'rdt', 'screen'].forEach(t => {
+                const isOn = state.prep[t];
+                const btn = document.getElementById(`tool-${t}`);
+                const st = document.getElementById(`${t}-status`);
+                btn.className = isOn
+                    ? 'p-2 rounded-md border border-amber-500/60 bg-amber-500/15 text-center transition'
+                    : 'p-2 rounded-md border border-stone-700 bg-stone-900/70 hover:border-stone-500 text-center transition';
+                btn.querySelector('div').className = isOn ? 'text-xs font-semibold text-amber-300' : 'text-xs font-semibold text-stone-300';
+                st.textContent = isOn ? 'DONE' : 'OFF';
+                st.className = isOn ? 'text-[10px] text-stone-300' : 'text-[10px] text-stone-500';
+            });
+
+            selectBean('medium');
+            updateMachine();
+            document.getElementById('timerDisplay').innerHTML = '0.0<span class="text-xs text-stone-400">s</span>';
+            document.getElementById('ratioDisplay').textContent = '1 : 0.0';
+            document.getElementById('weightDisplay').innerHTML = '0.0<span class="text-xs text-stone-400">g</span>';
+            drawTelemetryGraph();
+            showToast('Machine reset to calibrated baseline');
+        }
+
+        window.addEventListener('resize', () => {
+            drawGrindParticles();
+            drawPuckCrossSection();
+            drawBrewStage();
+            drawTelemetryGraph();
+        });
+
+        window.onload = function () {
+            updatePrep();
+            updateMachine();
+            drawBrewStage();
+            drawTelemetryGraph();
+        };
+    </script>
+</body>
+</html>
